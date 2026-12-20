@@ -1,0 +1,4 @@
+Unit disk rotation   (maximum_flux = 0.0, inward = true, tangent = true)
+Re-entry times (radius 0.01)   [6.27, 12.555, 18.84]
+Upward y=0 crossings   [6.283185305891871, 12.566370616297329, 18.849555920250427]
+Maximum orbit radius   0.75

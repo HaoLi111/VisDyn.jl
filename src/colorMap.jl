@@ -1,184 +1,46 @@
-#cgrad(:default)[1]
+const LAVENDER = "#eee7ff"
 
-```
-function cMap(x::Number,cSeq::Array)
-    n = length(cSeq)
-    if x>1 || x<0
-        error("x should be normalized to 0-1")
-    end
-    ind = Int(floor(x*(n-1)))+Int(1)
-    if ind ==0 # out of bound caused by 0-eps()
-        ind=1
-    end
-    cSeq[ind]
-end
-```
-"cMap(x::Float,cSeq::Array) Map a value from 0 to one to a color, given a color sequence"
-function cMap(x::Number,cSeq)
-    cMap(x,cSeq.colors)
+"Start a black plot with pale lavender grid and labels."
+plotInit(;kwargs...) = plot(; background_color=:black, foreground_color=LAVENDER,
+    gridcolor=LAVENDER,gridalpha=0.23,framestyle=:box,legend=false,
+    size=(900,600),margin=6Plots.mm,titlelocation=:left,titlefontsize=14,kwargs...)
+
+function cNormalize(x)
+    lo,hi = extrema(x)
+    lo==hi ? fill(0.5,size(x)) : (x .- lo)./(hi-lo)
 end
 
-#cgrad(:default).colors
-
-
-
-
-"cMap_def default c map"
-function cMap_def(x::Number)
-    cMap(x,cgrad(:default))
+function cMap(x::Real,seq)
+    0<=x<=1 || throw(DomainError(x))
+    colors = hasproperty(seq,:colors) ? seq.colors : seq
+    colors[1+floor(Int,x*(length(colors)-1))]
 end
 
+# Trim the darkest end of magma for contrast against black.
+palette_vis() = cgrad([cgrad(:magma)[x] for x in range(.22,1,length=128)])
+cMap_def(x::Real) = cMap(x,palette_vis())
+qcMap_def(x) = cMap.(cNormalize(x),Ref(palette_vis()))
 
-
-function cNormalize(x::Union{Array,UnitRange})
-    xMin = minimum(x)
-    xDiff = maximum(x) - xMin
-    [(x[i]-xMin)/xDiff for i in 1:length(x)]    
+function draw!(draw,p,x,coords...; t=nothing,map_t=true,log_t=false,
+               xlab=isempty(coords) ? "t" : "x",ylab=isempty(coords) ? "x" : "y",
+               zlab="z",colorby=nothing,kwargs...)
+    time = (isnothing(t) || t === Missing || ismissing(t)) ? (1:length(x)) : t
+    log_t && (time = log.(time))
+    data = isempty(coords) ? (time,x) : (x,coords...)
+    values = isnothing(colorby) ? time : colorby
+    all(v->length(v)==length(time), (data...,values)) || throw(DimensionMismatch("sample lengths differ"))
+    colors = if map_t || !isnothing(colorby)
+        z = draw === scatter! ? (;marker_z=values) : (;line_z=values)
+        (;color=palette_vis(),colorbar=true,colorbar_title=isnothing(colorby) ? "time" : "amplitude",z...)
+    else
+        (;color=LAVENDER)
+    end
+    draw(p,data...;xlabel=xlab,ylabel=ylab,zlabel=zlab,colors...,kwargs...)
 end
 
-"qcMap_def(x) x is an arraym, quick map from a numeric array to a color array"
-function qcMap_def(x)
-    cMap_def.(cNormalize(x))
-end
-
-#qcMap_def(0:.05:1)
-
-"plotInit"
-function plotInit()
-    return Plots.plot()
-end
-
-"plotTrajectory!(x,y,z) for x,y,z as single vector, plotTrajectory(x,y) for 2 vectors, plotTrajectory(x) is a time plot if x is the only input and ncol(x) is 1, else treated as a data-frame"
-function plotTrajectory!(p,x::Union{Array,UnitRange},y::Union{Array,UnitRange},z::Union{Array,UnitRange};xlab = "x",ylab = "y",zlab = "z",map_t = true,t = Missing, log_t = false,markeralpha = .5)
-    if (length(x)!=length(y)) || (length(y)!=length(z))
-        error("Length differ")
-    end
-    if map_t
-        if t==Missing
-            t = 1:length(x)
-        end
-        if log_t == true
-            t = log.(t)
-        end
-        return plot!(p,x,y,z;color = qcMap_def(t),markeralpha = markeralpha)
-    end
-    if length(t) != length(x)
-        error("Check length of t")
-    end
-    return plot!(p,x,y,z;markeralpha = markeralpha)
-end
-
-function plotTrajectory!(p,x::Union{Array,UnitRange},y::Union{Array,UnitRange};xlab = "x",ylab = "y",map_t = true,t = Missing, log_t = false,markeralpha = .5)
-    if (length(x)!=length(y))
-        error("Length differ")
-    end
-    if map_t
-            
-        if t==Missing
-            
-            t = 1:length(x)
-        end   
-        if log_t == true
-            t = log.(t)
-        end
-        if length(t) != length(x)
-            error("Check length of t")
-        end
-        return plot!(p,x,y;color = qcMap_def(t),markeralpha = markeralpha)
-    end
-    return plot!(p,x,y;markeralpha = markeralpha)
-end
-
-function plotTrajectory!(p,x::Union{Array,UnitRange};xlab = "t",ylab = "x",map_t = true,t = Missing,log_t = false,markeralpha = .5)
-
-    if t==Missing           #  need t anyway
-            
-        t = 1:length(x)
-    end   
-    if log_t == true
-        t = log.(t)
-    end
-    if map_t        
-        return plot!(p,x;color = qcMap_def(t),markeralpha = markeralpha)
-    end
-    return plot!(p,t,x;markeralpha = markeralpha)
-end
-
-
-# plotScatter
-
-"plotScatter!(x,y,z) for x,y,z as single vector, plotScatter(x,y) for 2 vectors, plotScatter(x) is a time plot if x is the only input and ncol(x) is 1, else treated as a data-frame"
-function plotScatter!(p,x::Union{Array,UnitRange},y::Union{Array,UnitRange},z::Union{Array,UnitRange};xlab = "x",ylab = "y",zlab = "z",map_t = false,t = Missing,
-     log_t = false,alpha = .5)
-    if (length(x)!=length(y)) || (length(y)!=length(z))
-        error("Length differ")
-    end
-    if map_t
-        if t==Missing
-            t = 1:length(x)
-        end
-        if log_t == true
-            t = log.(t)
-        end
-        return Plots.scatter!(p,x,y,z;color = qcMap_def(t),alpha = alpha)
-    end
-    if length(t) != length(x)
-        error("Check length of t")
-    end
-    return Plots.scatter!(p,x,y,z;alpha = alpha)
-end
-
-function plotScatter!(p,x::Union{Array,UnitRange},y::Union{Array,UnitRange};xlab = "x",ylab = "y",map_t = false,t = Missing, log_t = false,alpha = .5)
-    if (length(x)!=length(y))
-        error("Length differ")
-    end
-    if map_t
-            
-        if t==Missing
-            
-            t = 1:length(x)
-        end   
-        if log_t == true
-            t = log.(t)
-        end
-        if length(t) != length(x)
-            error("Check length of t")
-        end
-        return Plots.scatter!(p,x,y;color = qcMap_def(t),alpha = alpha)
-    end
-    return Plots.scatter!(p,x,y;alpha = alpha)
-end
-
-function plotScatter!(p,x::Union{Array,UnitRange};xlab = "t",ylab = "x",map_t = false,t = Missing,log_t = false,alpha = .5)
- 
-    if t==Missing           #  need t anyway
-            
-        t = 1:length(x)
-    end   
-    if log_t == true
-        t = log.(t)
-    end
-    if map_t        
-        return Plots.scatter!(p,x;color = qcMap_def(t),alpha = alpha)
-    end
-    return Plots.scatter!(p,t,x;alpha = alpha)
-end
-
-
-"plotTrace!(x,y,z) similar to plotScatter, plotTrajectory with predefined plts"
-function plotTrace!(p,x,y,z;t = Missing,log_t = false)
-    plotTrajectory!(p,x,y,z;t=t,log_t = log_t)
-    plotScatter!(p,x,y,z;t=t,log_t = log_t)
-end
-
-
-function plotTrace!(p,x,y;t = Missing,log_t = false)
-    plotTrajectory!(p,x,y;t=t,log_t = log_t)
-    plotScatter!(p,x,y;t=t,log_t = log_t)    
-end
-
-
-function plotTrace!(p,x;t = Missing,log_t = false)
-    plotTrajectory!(p,x;t=t,log_t = log_t)
-    plotScatter!(p,x;t=t,log_t = log_t)    
+plotTrajectory!(p,args...;kwargs...) = draw!(plot!,p,args...;linewidth=1.6,kwargs...)
+plotScatter!(p,args...;kwargs...) = draw!(scatter!,p,args...;markerstrokewidth=0,kwargs...)
+function plotTrace!(p,args...;kwargs...)
+    plotTrajectory!(p,args...;kwargs...)
+    plotScatter!(p,args...;kwargs...)
 end
