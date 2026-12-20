@@ -13,15 +13,34 @@ function arrows!(p,fx,fy,points,scale;map_speed=true,log_speed=false,normalize=t
     p
 end
 
+"""
+    plotVF!(p, fx, fy, x, y; normalize=true, map_speed=true, log_speed=false)
+
+Sample the vector (fx,fy) on the product grid. By default arrows have equal length away from
+zeros, and color encodes speed `√(fx²+fy²)` or `log(1+speed)`.
+"""
 function plotVF!(p,fx,fy,x,y;kwargs...)
     points = vec(collect(Iterators.product(x,y)))
     arrows!(p,fx,fy,points,0.6*min(abs(x[2]-x[1]),abs(y[2]-y[1]));kwargs...)
 end
 
+"""
+    plotGradient!(p, f, x; t=0.:1.:5., kwargs...)
+
+Draw a [slope field](https://en.wikipedia.org/wiki/Slope_field) for `dx/dt = f(x)` using
+arrows parallel to `(1,f(x))` in the time–state plane. A horizontal arrow marks zero
+instantaneous change.
+"""
 function plotGradient!(p,f,x;t=0.:1.:5.,kwargs...)
     plotVF!(p,(t,x)->1.,(t,x)->f(x),t,x;kwargs...)
 end
 
+"""
+    plotNullCline!(p, fx, fy, x, y; tol=0.)
+
+Draw the [nullclines](https://en.wikipedia.org/wiki/Nullcline) `fx = 0` and `fy = 0` from
+sampled grid values. A nonzero tolerance draws the two boundaries ±|tol| for each component.
+"""
 function plotNullCline!(p,fx,fy,x,y;tol=0.)
     for (f,c) in ((fx,:coral),(fy,:turquoise))
         contour!(p,x,y,[f(a,b) for b in y,a in x];levels=unique([-abs(tol),abs(tol)] .+ 0.),
@@ -30,6 +49,13 @@ function plotNullCline!(p,fx,fy,x,y;tol=0.)
     p
 end
 
+"""
+    plotValongCycle!(p, fx, fy, cycle; theta=range(0,2π,length=33), scale=.18, kwargs...)
+    plotValongCycle!(p, fx, fy; r=1., center=(0.,0.), kwargs...)
+
+Evaluate the field at each point `cycle(θ)` or on a circle. Arrows follow the field, so
+they may cross the curve.
+"""
 function plotValongCycle!(p,fx,fy,cycle;theta=range(0,2π,length=33),scale=.18,kwargs...)
     points = cycle.(theta)
     plot!(p,first.(points),last.(points);color=LAVENDER,linestyle=:dash,label=false)
@@ -40,7 +66,12 @@ function plotValongCycle!(p,fx,fy;r=1.,center=(0.,0.),scale=.18*r,kwargs...)
     plotValongCycle!(p,fx,fy,θ->circularCycle(θ;center,r);scale,kwargs...)
 end
 
-"Plot field arrows, nullclines and accumulated turns along an oriented circle."
+"""
+    winding_plot(fx, fy; center=(0.,0.), r=1., direction=1, n=512)
+
+Plot arrows and component zeros beside the accumulated rotation in turns. The final height
+is the signed index, so reversing the traversal reverses its sign.
+"""
 function winding_plot(fx,fy; center=(0.,0.),r=1.,direction=1,n=512)
     scan = circle_scan(fx,fy;center,r,direction,n)
     grid(c) = range(c-1.35r,c+1.35r,length=120)

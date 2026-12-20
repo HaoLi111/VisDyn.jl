@@ -1,3 +1,4 @@
+get!(ENV, "GKSwstype", "100")  # Render examples without a display.
 using VisDyn
 using Documenter
 
@@ -13,7 +14,8 @@ makedocs(;
         assets=String[],
     ),
     pages=[
-        "Home" => "index.md",
+        "From equations to trajectories" => "index.md",
+        "Function reference" => "reference.md",
     ],
 )
 

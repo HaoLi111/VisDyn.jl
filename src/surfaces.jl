@@ -61,9 +61,13 @@ end
 """
     nullcline_mesh(f,x,y,z; component=1,level=0.,method=:cubes,t=0.)
 
-Triangulate f(u,t)[component] = level on increasing uniform ranges.
-Return physical vertices, one-based triangular faces and total triangle area.
-An unresolved or absent crossing produces an empty mesh.
+On a grid edge with values a and b straddling level c, the crossing is estimated at fraction
+`(c−a)/(b−a)`. [Marching cubes](https://en.wikipedia.org/wiki/Marching_cubes) or tetrahedra
+join these points into triangles.
+
+Triangulate f(u,t)[component] = level on increasing uniform ranges. Return physical
+vertices, one-based triangular faces and total triangle area. An unresolved or absent
+crossing produces an empty mesh.
 """
 function nullcline_mesh(f,x,y,z;component::Int=1,level=0.,method=:cubes,t=0.)
     grid = (x,y,z)
@@ -71,7 +75,12 @@ function nullcline_mesh(f,x,y,z;component::Int=1,level=0.,method=:cubes,t=0.)
     extract_surface(A,grid,component,level,method)
 end
 
-"Extract both signed boundaries of |fᵢ| ≤ atol from a single sampling pass."
+"""
+    nullcline_band(f, x, y, z; atol, component=1, method=:cubes, t=0.)
+
+The region `abs(fᵢ) ≤ atol` has two signed thresholds. Sample the field once and return the
+meshes at −atol and +atol as `lower` and `upper`.
+"""
 function nullcline_band(f,x,y,z;atol,component::Int=1,method=:cubes,t=0.)
     isfinite(atol) && atol>0 || throw(ArgumentError("expected a positive finite tolerance"))
     grid = (x,y,z)
@@ -80,7 +89,12 @@ function nullcline_band(f,x,y,z;atol,component::Int=1,method=:cubes,t=0.)
     (;lower=surface(-atol),upper=surface(atol))
 end
 
-"Write vertices and one-based triangles to a Wavefront OBJ file."
+"""
+    write_obj(path, mesh)
+
+Write one OBJ vertex per position and one triangular face per triple of one-based indices.
+Open the resulting file in a mesh viewer to inspect the level surface.
+"""
 function write_obj(path,mesh)
     open(path,"w") do io
         for (key,rows) in (("v",mesh.vertices),("f",mesh.faces))
@@ -92,7 +106,12 @@ function write_obj(path,mesh)
     path
 end
 
-"Render extracted triangles colored by centroid height in the original box."
+"""
+    mesh_plot(mesh; title=..., camera=(38,28), opacity=1.)
+
+Color each triangle by its centroid height `(z₁+z₂+z₃)/3` relative to the sampled box. All
+vertices approximate the same scalar level even when their colors differ.
+"""
 function mesh_plot(mesh;title="Component $(mesh.component) = $(mesh.level)",camera=(38,28),opacity=1.)
     x,y,z = mesh.bounds
     p = plotInit(;title,camera,xlims=x,ylims=y,zlims=z,xlabel="x",ylabel="y",zlabel="z")
@@ -108,8 +127,12 @@ end
 """
     isocontours(f, axes...; component=1, levels=(0.,), t=0., method=:cubes)
 
-Sample one signed derivative once. Return one geometry per level, with separate
-2D polylines in paths or indexed 3D triangles in vertices and faces.
+An [isosurface](https://en.wikipedia.org/wiki/Isosurface) collects states with
+`fᵢ(u,t) = c`. Setting c to zero finds where coordinate i stops changing while other
+coordinates may still move.
+
+Sample one signed derivative once. Return one geometry per level, with separate 2D polylines
+in paths or indexed 3D triangles in vertices and faces.
 """
 function isocontours(f,grid...;component::Int=1,levels=(0.,),t=0.,method=:cubes)
     level_geometry(derivative_grid(f,grid,component,t),grid,component,levels,method)
@@ -132,7 +155,12 @@ function level_geometry(A,grid,component,levels,method)
     end
 end
 
-"Add a reusable line or surface geometry to a Plots canvas."
+"""
+    plot_isocontour!(p, g; color="#88c7ff", opacity=.35, label="", kwargs...)
+
+Overlay the paths or triangles in g without resampling the field. Opacity runs from 0
+(invisible) to 1 (opaque).
+"""
 function plot_isocontour!(p,g;color="#88c7ff",opacity=.35,label="",kwargs...)
     0<=opacity<=1 || throw(ArgumentError("opacity must lie in [0,1]"))
     if hasproperty(g,:paths)

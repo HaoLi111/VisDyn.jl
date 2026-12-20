@@ -3,8 +3,11 @@ import FractalDimensions as FD
 import ChaosTools, DynamicalSystemsBase
 
 """
-Evaluate absolute component residuals on columns of U at time t.
-A component mask approximates a nullcline. Simultaneous hits flag candidate equilibria.
+    nullcline_scan(f, U; t=0., atol=1e-3)
+
+For each state column, compare the residual `abs(fᵢ(u,t))` with `atolᵢ`. A hit marks a
+candidate nullcline point, and a hit in every component marks a candidate equilibrium.
+Supply one tolerance or a vector of component tolerances.
 """
 function nullcline_scan(f,U::AbstractMatrix; t=0., atol=1e-3)
     !isempty(U) && all(isfinite,U) || throw(ArgumentError("expected finite samples"))
@@ -18,9 +21,14 @@ function nullcline_scan(f,U::AbstractMatrix; t=0., atol=1e-3)
 end
 
 """
-Intersect sampled trajectories with dot(normal,u) = offset by linear interpolation.
-direction selects increasing (+1) or decreasing (-1) crossings. Return both
-ambient states and orthonormal plane coordinates, paired by successive visits.
+    poincare_map(t, U, normal, offset; direction=1)
+
+Measure the signed plane residual `s = normal ⋅ u − offset` and interpolate a crossing at
+fraction `−sᵢ/(sᵢ₊₁−sᵢ)`. Pair consecutive crossings in plane coordinates to sample the
+[Poincaré map](https://mathworld.wolfram.com/PoincareMap.html).
+
+Set `direction=1` for increasing crossings or `-1` for decreasing ones.
+The result includes ambient states, plane coordinates and successive `from` and `to` columns.
 """
 function poincare_map(t,U,normal,offset;direction=1)
     length(t)==size(U,2) && length(t)>1 && all(diff(t).>0) && all(isfinite,t) &&
@@ -41,8 +49,16 @@ function poincare_map(t,U,normal,offset;direction=1)
 end
 
 """
-Estimate Grassberger–Procaccia correlation and box dimensions on an explicit
-range of increasing radii. Exclude pairs separated by at most w samples.
+    dimension_estimates(U, radii; w=0)
+
+Fit `log C(r)` against `log r` for
+[correlation dimension](https://en.wikipedia.org/wiki/Correlation_dimension), where C is the
+fraction of eligible pairs closer than r. Fit log occupied-box count and Shannon entropy
+`−Σ pᵢ log pᵢ` against `log(1/r)` for box and information dimensions, with pᵢ the sample
+fraction per box.
+
+In the Grassberger–Procaccia pair count, `w` excludes pairs within w sample indices.
+Box and entropy estimates use all samples.
 """
 function dimension_estimates(U::AbstractMatrix,radii;w::Int=0)
     r = Float64.(collect(radii))
@@ -63,7 +79,13 @@ function dimension_estimates(U::AbstractMatrix,radii;w::Int=0)
     (;radii=r,C,counts=round.(Int,exp2.(H)),entropy,information,correlation,box)
 end
 
-"Estimate k tangent-space exponents per unit time via ChaosTools QR iterations."
+"""
+    lyapunov_spectrum(f, u0; steps=1000, interval=.2, transient=10., k=length(u0), diffeq=...)
+
+[ChaosTools](https://juliadynamics.github.io/DynamicalSystemsDocs.jl/chaostools/stable/lyapunovs/)
+repeatedly factors the tangent frame as QR to keep k perturbations independent. Each rate is
+`Σ log(abs(Rᵢᵢ))/elapsed_time`, so a positive value indicates average expansion.
+"""
 function lyapunov_spectrum(f,u0;steps=1000,interval=.2,transient=10.,k=length(u0),
                            diffeq=(abstol=1e-9,reltol=1e-9))
     1<=k<=length(u0) && steps>0 && interval>0 && transient>=0 ||
@@ -77,8 +99,14 @@ function lyapunov_spectrum(f,u0;steps=1000,interval=.2,transient=10.,k=length(u0
 end
 
 """
-Compare an unmodified pair of solutions with a second nearby orbit periodically
-rescaled to δ. Return raw distances and running estimates of the leading exponent.
+    divergence_trace(f, u0, span; dt, δ=1e-7, direction=ones(length(u0)), every=10)
+
+After each block, measure separation d and reset its length to δ along the current
+difference vector. The estimate `Σ log(d/δ)/elapsed_time` tracks growth even when the raw
+distance saturates.
+
+Compare an unmodified pair of solutions with a second nearby orbit periodically rescaled to
+δ. Return raw distances and running estimates of the leading exponent.
 """
 function divergence_trace(f,u0,span;dt,δ=1e-7,direction=ones(length(u0)),every=10)
     every isa Int && every>0 && δ>0 && isfinite(δ) && length(direction)==length(u0) &&

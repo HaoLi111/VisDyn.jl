@@ -4,8 +4,14 @@ import DynamicalSystemsBase as DSB
 """
     kaplan_yorke(λ)
 
-Lyapunov dimension from a full spectrum. Supply every exponent through the
-first negative cumulative sum. A truncated nonnegative sum is insufficient.
+Sort the exponents in descending order and find the largest j with nonnegative cumulative
+sum, taking j = 0 if even the first exponent is negative. The
+[Kaplan–Yorke dimension](https://en.wikipedia.org/wiki/Kaplan%E2%80%93Yorke_conjecture)
+is `j + sum(λ[1:j])/abs(λ[j+1])` if j is below the state dimension, or j otherwise.
+
+Supply the full spectrum or include at least the first negative cumulative sum.
+[Research example](https://arxiv.org/abs/1303.0030) on when information and Lyapunov
+dimensions can differ.
 """
 function kaplan_yorke(λ)
     !isempty(λ) && all(isfinite,λ) || throw(ArgumentError("expected finite exponents"))
@@ -15,9 +21,12 @@ end
 """
     spectrum_trace(f,u0,blocks; interval=.1,substeps=1,warmup=100)
 
-Follow an autonomous ODE and its tangent frame together. After warmup QR
-blocks, save substeps states per block and one vector of QR growth rates.
-Column 1 of U is the starting state of the first retained block.
+For each block, factor the evolved perturbations into QR and store `log(abs(Rᵢᵢ))/interval`.
+The columns of `running` average these rates over all retained blocks so far.
+
+Follow an autonomous ODE and its tangent frame together. After warmup QR blocks, save
+substeps states per block and one vector of QR growth rates. Column 1 of U is the starting
+state of the first retained block.
 """
 function spectrum_trace(f,u0,blocks::Int;interval=.1,substeps::Int=1,warmup::Int=100)
     blocks>0 && substeps>0 && warmup>=0 && isfinite(interval) && interval>0 ||
@@ -51,9 +60,12 @@ end
 """
     local_dimensions(U,radii; anchors=axes(U,2),w=0,min_neighbors=5)
 
-Fit log neighborhood mass versus log radius at selected sample indices.
-Return missing when the smallest ball has too few eligible neighbors or
-the mass does not vary. Exclude indices within w samples of the anchor.
+If a ball of radius r contains about `C*r^d` neighbors, the slope of log count against log
+radius estimates d near its center.
+
+Fit log neighborhood mass versus log radius at selected sample indices. Return missing when
+the smallest ball has too few eligible neighbors or the mass does not vary. Exclude indices
+within w samples of the anchor.
 """
 function local_dimensions(U,radii;anchors=axes(U,2),w::Int=0,min_neighbors::Int=5)
     r = Float64.(collect(radii))
@@ -78,9 +90,14 @@ function local_dimensions(U,radii;anchors=axes(U,2),w::Int=0,min_neighbors::Int=
 end
 
 """
-Estimate dimensions on growing prefixes of a spectrum_trace. Each checkpoint
-counts QR blocks. Flow sampling uses one state per block. The optional section
-is computed from the full substep grid and fitted in plane coordinates.
+    dimension_history(trace, checkpoints, radii; w=0, section=nothing, section_radii=radii, section_w=0)
+
+At checkpoint n the observation duration is `n*trace.interval`. Comparing fits at the same
+radii shows how estimates change as more data arrive.
+
+Estimate dimensions on growing prefixes of a spectrum_trace. Each checkpoint counts QR
+blocks. Flow sampling uses one state per block. The optional section is computed from the
+full substep grid and fitted in plane coordinates.
 """
 function dimension_history(trace,checkpoints,radii;w=0,section=nothing,
                            section_radii=radii,section_w=0)
@@ -103,8 +120,11 @@ end
 """
     convergence_rate(times, estimates)
 
-Fit |D(T) - D(T/2)| ∝ T^(-p) on doubling windows. The fitted exponent and
-R² are descriptive. Zero changes leave a logarithmic fit undefined.
+Regress log absolute change against log duration. The negative slope is p, so p near one
+means doubling the observation time roughly halves the change.
+
+Fit |D(T) - D(T/2)| ∝ T^(-p) on doubling windows. The fitted exponent and R² are
+descriptive. Zero changes leave a logarithmic fit undefined.
 """
 function convergence_rate(times,estimates)
     length(times)==length(estimates)>=4 && all(isfinite,times) && first(times)>0 &&

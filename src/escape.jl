@@ -50,11 +50,15 @@ end
     escape_times(f,points; steps,radius,dt=nothing,t0=0.,initial=nothing,
                  diffusion=nothing,seed=0,backend=:cpu,cpu_fraction=.25)
 
-One state per matrix column, or an array of scalar/vector states. Check the
-closed ball at steps 0:steps, stopping at the first exit or nonfinite state.
-Maps call f(u,k) with k starting at 0. For a parameter grid supply a common
-initial state and f(u,k,parameter). Positive dt selects fixed-step RK4 or,
-with diagonal diffusion(u,t), Euler–Maruyama. A survivor has step steps+1.
+Record the first k with `‖uₖ‖ > radius`, flagging nonfinite paths separately. With diagonal
+noise, [Euler–Maruyama](https://en.wikipedia.org/wiki/Euler%E2%80%93Maruyama_method) adds
+`h*f + √h*(diffusion .* ξ)` per step, where ξ contains independent standard normal draws.
+
+One state per matrix column, or an array of scalar/vector states. Check the closed ball at
+steps 0:steps, stopping at the first exit or nonfinite state. Maps call f(u,k) with k
+starting at 0. For a parameter grid supply a common initial state and f(u,k,parameter).
+Positive dt selects fixed-step RK4 or, with diagonal diffusion(u,t), Euler–Maruyama. A
+survivor has step steps+1.
 """
 function escape_times(f,points;steps::Int,radius::Real,dt=nothing,t0=0.,
                       initial=nothing,diffusion=nothing,seed::Int=0,
@@ -98,8 +102,12 @@ end
 """
     escape_grid(f,x,y[,z]; lift=identity, kwargs...)
 
-Build a rectilinear 2D or 3D scan. A lift can embed each point into a
-higher-dimensional state. Results have the same axis order as the input.
+Each grid point p starts a path at `lift(p)` or supplies a parameter when `initial` is
+fixed. For the [Mandelbrot set](https://en.wikipedia.org/wiki/Mandelbrot_set), start at zero
+and vary c in `zₖ₊₁ = zₖ² + c`.
+
+Build a rectilinear 2D or 3D scan. A lift can embed each point into a higher-dimensional
+state. Results have the same axis order as the input.
 """
 function escape_grid(f,grid...;lift=identity,kwargs...)
     length(grid) in (2,3) && all(r->r isa AbstractRange && length(r)>=2 &&
@@ -112,7 +120,13 @@ function escape_grid(f,grid...;lift=identity,kwargs...)
       nonfinite=reshape(result.nonfinite,shape))
 end
 
-"Extract the midpoint boundary of a sampled survivor mask at an earlier or final cutoff."
+"""
+    escape_boundary(scan; k=scan.steps, method=:cubes)
+
+Set a grid value to one if the first exit is later than k, and zero otherwise. Contouring at
+0.5 places the estimated boundary midway between unlike neighbors. Survival through k steps
+gives no guarantee beyond that horizon.
+"""
 function escape_boundary(scan;k::Int=scan.steps,method=:cubes)
     0<=k<=scan.steps || throw(ArgumentError("cutoff must lie within the simulated horizon"))
     grid = scan.grid

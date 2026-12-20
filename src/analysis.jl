@@ -1,4 +1,9 @@
-"Point at angle θ on a positively oriented circle."
+"""
+    circularCycle(θ; center=(0.,0.), r=1.)
+
+Return `center + r(cos θ, sin θ)`. Increasing θ from 0 to 2π traces the circle
+counterclockwise starting at its rightmost point.
+"""
 function circularCycle(θ; center=(0.,0.), r=1.)
     isfinite(r) && r > 0 || throw(ArgumentError("expected positive finite radius"))
     [center[1]+r*cos(θ), center[2]+r*sin(θ)]
@@ -30,9 +35,12 @@ end
 """
     circle_scan(fx, fy; center=(0,0), r=1, n=512, direction=1, atol=1e-10)
 
-Sample a planar field, bracket component zeros and unwrap field angle in turns.
-A nonzero index implies a zero inside for a continuous field. Increase n to
-check resolution. Sampled near-zeros and ambiguous half-turns raise DomainError.
+At each sample compute `φ = atan(fy,fx)` and add the shortest signed angle changes divided
+by 2π. Bisection refines sign changes of each component separately, so a tangency between
+samples can be missed.
+
+Increase `n` to check resolution. Sampled near-zeros and ambiguous half-turns raise
+`DomainError` because the direction or its change is uncertain.
 """
 function circle_scan(fx,fy; center=(0.,0.), r=1., n::Int=512, direction=1, atol=1e-10)
     n >= 4 && direction in (-1,1) && atol >= 0 || throw(ArgumentError("invalid scan options"))
@@ -51,11 +59,23 @@ function circle_scan(fx,fy; center=(0.,0.), r=1., n::Int=512, direction=1, atol=
       xzeros=crossings(fx,θ,dx,point), yzeros=crossings(fy,θ,dy,point))
 end
 
+"""
+    winding_number(fx, fy; kwargs...)
+
+Return the rounded [winding number](https://en.wikipedia.org/wiki/Winding_number)
+`Σ wrap(Δφ)/(2π)` from `circle_scan`. A nonzero true index forces a zero inside if the field
+is continuous on the disk and nonzero on its boundary. Opposite indices can cancel.
+"""
 winding_number(fx,fy; kwargs...) = circle_scan(fx,fy;kwargs...).index
 
 """
-Check sampled outward flux on a circle. For locally Lipschitz autonomous
-dynamics, nonpositive flux everywhere suffices for forward invariance.
+    disk_check(fx, fy; center=(0.,0.), r=1., n=512, atol=1e-10)
+
+At boundary angle θ the outward speed is `fx*cos(θ) + fy*sin(θ)`. The largest sampled speed
+determines `inward`, while `tangent` requires every absolute speed to be within `atol`.
+
+Check sampled outward flux on a circle. For locally Lipschitz autonomous dynamics,
+nonpositive flux everywhere suffices for forward invariance.
 """
 function disk_check(fx,fy; center=(0.,0.), r=1., n=512, atol=1e-10)
     n >= 4 && atol >= 0 || throw(ArgumentError("invalid boundary options"))
@@ -68,7 +88,13 @@ function disk_check(fx,fy; center=(0.,0.), r=1., n=512, atol=1e-10)
        tangent=maximum(abs,flux)<=atol)
 end
 
-"Times of sampled re-entry into an ε-ball after leaving it. States are columns."
+"""
+    recurrence_times(t, U; ε=0.01)
+
+Return saved times when `‖U[:,i]−U[:,1]‖ ≤ ε` first becomes true after an excursion outside.
+A finite record can miss visits between samples and cannot establish the
+[recurrence theorem](https://en.wikipedia.org/wiki/Poincar%C3%A9_recurrence_theorem).
+"""
 function recurrence_times(t,U; ε=0.01)
     ε > 0 && length(t)==size(U,2) && !isempty(t) && all(diff(t).>0) ||
         throw(ArgumentError("expected positive radius and increasing sample times"))
@@ -82,7 +108,13 @@ function recurrence_times(t,U; ε=0.01)
     times
 end
 
-"Linearly interpolated upward crossings of a scalar section g(state)=0."
+"""
+    section_returns(t, U, g)
+
+For consecutive section values `a < 0 ≤ b`, estimate the crossing time as
+`tᵢ + (tᵢ₊₁−tᵢ)(−a)/(b−a)`. This interpolates the signed values of g and returns upward
+crossings only.
+"""
 function section_returns(t,U,g)
     length(t)==size(U,2) && !isempty(t) && all(diff(t).>0) || throw(ArgumentError("invalid times"))
     s = map(g,eachcol(U))

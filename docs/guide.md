@@ -1,6 +1,20 @@
 # VisDyn examples and methods
 
-[Back to the gallery](../README.md)
+[Back to the gallery](../README.md#gallery) · [From equations to trajectories](src/index.md)
+
+## Look up a formula
+
+In Julia, run `using VisDyn` and type `?winding_number` to read the formula,
+interpretation and further reading. Use `@doc winding_number` in a notebook.
+A script can print the same explanation with
+`show(stdout, MIME"text/plain"(), @doc winding_number)`.
+For the searchable function reference, run these commands from the repository root
+and open `docs/build/reference.html` locally.
+
+```sh
+julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+julia --project=docs docs/make.jl
+```
 
 ## Run from this repository
 

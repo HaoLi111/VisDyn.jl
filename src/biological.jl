@@ -1,4 +1,10 @@
-"FitzHugh–Nagumo voltage and recovery dynamics in dimensionless model time."
+"""
+    fitzhugh_nagumo(u, t; I=.5, a=.7, b=.8, ε=.08)
+
+The [FitzHugh–Nagumo model](https://en.wikipedia.org/wiki/FitzHugh%E2%80%93Nagumo_model)
+couples voltage `v′ = v−v³/3−w+I` to recovery `w′ = ε(v+a−bw)`. Small ε slows recovery so a
+spike can be followed by a quiet interval.
+"""
 function fitzhugh_nagumo(u,t; I=.5,a=.7,b=.8,ε=.08)
     v,w = u
     [v-v^3/3-w+I, ε*(v+a-b*w)]
@@ -8,8 +14,15 @@ end
 activation_ratio(x) = abs(x)<1e-6 ? 1+x/2+x^2/12 : -x/expm1(-x)
 
 """
-Hodgkin–Huxley squid axon with state [V, m, h, n], voltage in mV,
-time in ms and applied current density I in μA/cm².
+    hodgkin_huxley(u, t; I=10.)
+
+[Membrane voltage](https://neuronaldynamics.epfl.ch/online/Ch2.S2.html) changes by the
+applied current minus sodium, potassium and leak currents, with unit capacitance. Each gate
+q follows `q′ = α(V)(1−q) − β(V)q`, balancing opening and closing at voltage-dependent
+rates.
+
+Hodgkin–Huxley squid axon with state [V, m, h, n], voltage in mV, time in ms and applied
+current density I in μA/cm².
 """
 function hodgkin_huxley(u,t; I=10.)
     V,m,h,n = u
@@ -22,7 +35,14 @@ function hodgkin_huxley(u,t; I=10.)
     [I-sodium-potassium-leak, dm, dh, dn]
 end
 
-"Wilson–Cowan type excitatory and inhibitory population rates, time in ms."
+"""
+    wilson_cowan(u, t; drive=-2., bias=-5., τE=10., τI=15.)
+
+This [Wilson–Cowan variant](https://en.wikipedia.org/wiki/Wilson%E2%80%93Cowan_model) moves
+each population rate q toward a sigmoid target by `q′ = (S(input)−q)/τ` with time in ms.
+Excitatory E and inhibitory H receive inputs `12E−8H+drive` and `12E−2H+bias`, with
+`S(x) = 1/(1+exp(−x))`.
+"""
 function wilson_cowan(u,t; drive=-2.,bias=-5.,τE=10.,τI=15.)
     E,H = u
     sigmoid(x) = (1+tanh(x/2))/2
@@ -34,8 +54,14 @@ const ECG_WAVES = ((-1.1,.15,.20),(-.22,-.2,.075),(0.,1.,.075),
                    (.22,-.32,.09),(1.55,.35,.36))
 
 """
-Synthetic ECG oscillator [x,y,z] with a stable unit circle and a periodic
-five-wave voltage target. Time in seconds, z in arbitrary units.
+    ecg_oscillator(u, t; bpm=72., relaxation=5.)
+
+Inspired by [ECGSYN](https://physionet.org/content/ecgsyn/1.0.0/), the phase rotates at
+`ω = 2π bpm/60` from a nonzero (x,y) start. Summing five pulses gives a target T(θ), and
+`z′ = ω T′(θ) + relaxation*(T(θ)−z)` tracks that waveform.
+
+Synthetic ECG oscillator [x,y,z] with a stable unit circle and a periodic five-wave voltage
+target. Time in seconds, z in arbitrary units.
 """
 function ecg_oscillator(u,t; bpm=72.,relaxation=5.)
     x,y,z = u
@@ -53,15 +79,28 @@ function ecg_oscillator(u,t; bpm=72.,relaxation=5.)
 end
 
 """
-Self-excited joint oscillator [angle, angular velocity] with amplitude-dependent
-damping and cubic stiffness. Angle in radians, time in seconds.
+    rhythmic_joint(u, t; frequency=1., scale=.35, gain=2., stiffness=12.)
+
+With `θ′ = v`, the [van der Pol](https://en.wikipedia.org/wiki/Van_der_Pol_oscillator) term
+`gain*(1−(θ/scale)²)*v` adds energy at small angles and removes it at larger angles for
+positive gain. The restoring acceleration is `−(2π frequency)²θ − stiffness*θ³`.
+
+Self-excited joint oscillator [angle, angular velocity] with amplitude-dependent damping and
+cubic stiffness. Angle in radians, time in seconds.
 """
 function rhythmic_joint(u,t; frequency=1.,scale=.35,gain=2.,stiffness=12.)
     θ,v = u
     [v, gain*(1-(θ/scale)^2)*v-(2π*frequency)^2*θ-stiffness*θ^3]
 end
 
-"Dimensionless driven Duffing model of motion between two preferred positions."
+"""
+    bistable_motion(u, t; damping=.2, force=.3, ω=1.2)
+
+The driven
+[Duffing oscillator](https://mathworld.wolfram.com/DuffingDifferentialEquation.html) has
+`x′ = v` and `v′ = x−x³−damping*v+force*cos(ωt)`. Without forcing, positive damping attracts
+nearby states toward either x = −1 or x = 1.
+"""
 function bistable_motion(u,t; damping=.2,force=.3,ω=1.2)
     x,v = u
     [v, x-x^3-damping*v+force*cos(ω*t)]

@@ -1,6 +1,12 @@
 paired(a,b) = plot(a,b;layout=(1,2),size=(1100,490),background_color=:black)
 
-"Overlay a section grid and crossings on a 3D trajectory and show its return map."
+"""
+    section_plot(U, s; axis=1, title="Poincaré section", stride=1)
+
+Mark plane crossings on a 3D orbit and plot successive coordinate pairs `(xₙ,xₙ₊₁)` for the
+selected axis. A diagonal point means the selected coordinate repeats, even if the full
+state does not.
+"""
 function section_plot(U,s;axis=1,title="Poincaré section",stride=1)
     size(U,1)==3 && size(s.states,1)==3 && 1<=axis<=3 && length(s.times)>=2 ||
         throw(ArgumentError("need a 3D trajectory and at least two crossings"))
@@ -24,7 +30,13 @@ function section_plot(U,s;axis=1,title="Poincaré section",stride=1)
     paired(a,b)
 end
 
-"Show both log–log fits over the selected scale range."
+"""
+    dimension_plot(d)
+
+Display the fitted slopes for the close-pair fraction `C(r)` and occupied-box count `N(r)`
+from `dimension_estimates`. Curvature across scales warns that one exponent may describe the
+data poorly.
+"""
 function dimension_plot(d)
     function panel(x,y,title,xlab,ylab,slope)
         p = plotInit(title="$title   $(round(slope,digits=3))",xlabel=xlab,ylabel=ylab)
@@ -38,7 +50,12 @@ function dimension_plot(d)
            panel(-x,log2.(d.counts),"Box dimension","−log₂ box width","log₂ count",d.box))
 end
 
-"Plot unrescaled separation, running leading rate, and the QR spectrum."
+"""
+    lyapunov_plot(d, λ; until=last(d.t))
+
+Compare log separation and the running rate from `divergence_trace` with the QR exponents λ.
+The dashed line on the running-rate panel marks the first QR estimate.
+"""
 function lyapunov_plot(d,λ;until=last(d.t))
     a = plotInit(title="Nearby trajectories",xlims=(first(d.t),until))
     plotTrajectory!(a,log10.(max.(d.distance,floatmin(Float64)));t=d.t,
@@ -54,8 +71,12 @@ function lyapunov_plot(d,λ;until=last(d.t))
 end
 
 """
-Plot dimension estimates and absolute changes between successive observation
-windows. Supply a dimension_history with optional Poincaré section estimates.
+    convergence_plot(history)
+
+For each dimension estimate D, plot `abs(Dᵢ − Dᵢ₋₁)` beside the estimates. Small changes
+indicate agreement between adjacent windows, even if both share a bias.
+
+Pass the output of `dimension_history`, optionally including a Poincaré section.
 """
 function convergence_plot(history)
     times = [h.time for h in history]

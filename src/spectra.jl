@@ -3,9 +3,17 @@ import DSP, FFTW
 """
     signal_spectrum(t,U; demean=false, segment=..., overlap=segment÷2)
 
-Analyze equally spaced real samples, one channel per row or a single vector.
-Frequency and time are in reciprocal units. Full-record one-sided spectra have
-shape (channels, frequencies). Spectrograms add a final window index.
+A [discrete Fourier transform](https://en.wikipedia.org/wiki/Discrete_Fourier_transform)
+sums samples against oscillations at `fₖ = k*fs/N`. The one-sided amplitude is `2abs(Xₖ)/N`
+except at zero and the unpaired Nyquist bin, where it is `abs(Xₖ)/N`.
+
+[Welch’s method](https://docs.juliadsp.org/stable/periodograms/) averages the power
+densities of overlapping Hann windows. The separate full-record energy density equals
+`psd * N/fs`.
+
+Analyze equally spaced real samples, one channel per row or a single vector. Frequency and
+time are in reciprocal units. Full-record one-sided spectra have shape (channels,
+frequencies). Spectrograms add a final window index.
 """
 function signal_spectrum(t,U::AbstractVecOrMat{<:Real};demean=false,
                          segment::Int=clamp(length(t)÷4,4,512),overlap::Int=segment÷2)
@@ -41,9 +49,12 @@ end
 """
     field_spectrum(A; spacing=ntuple(_->1., ndims(A)))
 
-Transform every grid axis. Return centered frequencies, Fourier coefficients,
-power and energy densities with the same shape as A. Each frequency integral
-uses the product of the per-axis frequency spacings.
+For grid cell volume c and N samples, the centered multidimensional FFT F gives energy
+density `c² abs(F)²`. Dividing by the sampled volume Nc gives power density.
+
+Transform every grid axis. Return centered frequencies, Fourier coefficients, power and
+energy densities with the same shape as A. Each frequency integral uses the product of the
+per-axis frequency spacings.
 """
 function field_spectrum(A::AbstractArray{<:Number};spacing=ntuple(_->1.,ndims(A)))
     ndims(A)>0 && !isempty(A) && all(isfinite,A) || throw(ArgumentError("expected a finite field"))
@@ -57,7 +68,13 @@ function field_spectrum(A::AbstractArray{<:Number};spacing=ntuple(_->1.,ndims(A)
     (;freq,coefficients,energy_density,psd=energy_density./volume,frequency_cell=inv(volume))
 end
 
-"Compare waveform intensity, FFT amplitude, Welch PSD and full-record energy."
+"""
+    spectrum_plot(s; labels=..., fmax=s.fs/2, timeunit="s", frequnit="Hz")
+
+Compare instantaneous intensity `abs(x)²`, Fourier amplitude, Welch power density and
+full-record energy density. Summing energy density times frequency spacing gives the time
+integral of squared amplitude for the sampled signal.
+"""
 function spectrum_plot(s;labels=["Channel $i" for i in axes(s.X,1)],fmax=s.fs/2,
                        timeunit="s",frequnit="Hz")
     length(labels)==size(s.X,1) || throw(DimensionMismatch("one label per channel"))
@@ -79,7 +96,13 @@ function spectrum_plot(s;labels=["Channel $i" for i in axes(s.X,1)],fmax=s.fs/2,
     plot(a,b,c,d;layout=(2,2),size=(1250,820),background_color=:black)
 end
 
-"Display one channel's time-frequency power in dB relative to its peak."
+"""
+    spectrogram_plot(s; channel=1, fmax=s.fs/2, range_db=70., kwargs...)
+
+Display each window’s power P as `10 log₁₀(P/peak)` relative to the selected channel’s
+maximum. A value of −20 dB means one hundredth of peak power. An all-zero channel uses the
+display floor.
+"""
 function spectrogram_plot(s;channel=1,fmax=s.fs/2,range_db=70.,
                           title="Spectrogram",timeunit="s",frequnit="Hz")
     length(s.centers)>=2 || throw(ArgumentError("choose a shorter segment for at least two windows"))

@@ -46,15 +46,25 @@ end
     occupation_test(A, B; bandwidth, region=x->true, permutations=499,
                     maxanchors=256, seed=1)
 
-Compare two vectors of independent, equally sampled state-by-time matrices
-after burn-in. Each trajectory has equal weight. Reports absolute visitation
-fraction gap, Gaussian MMD and a pooled-anchor KS-style distance. Conditional
-distances are missing if any path misses the region. Up to 3D use all orthants,
-otherwise only lower orthants. Set maxanchors=typemax(Int) for all samples.
+The Gaussian kernel `exp(−‖x−y‖²/(2 bandwidth²))` assigns more weight to nearby states.
+[Maximum mean discrepancy (MMD)](https://www.jmlr.org/papers/v13/gretton12a.html) is the square root of
+`KAA + KBB − 2KAB`, where each K averages similarities over the indicated groups with equal
+weight per path.
 
-Raw Monte Carlo p-values assume exchangeable whole runs under the null.
-Passing two matrices, fewer than two replicates per group, or permutations=0
-gives descriptive distances only. Agreement cannot establish ergodicity.
+The [KS-style statistic](https://journal.r-project.org/articles/RJ-2023-067/) takes the
+largest absolute probability gap among tested regions around pooled points. The permutation
+p-value is `(1 + hits)/(1 + draws)`, counting shuffled statistics at least as large as
+observed up to roundoff.
+
+Compare two vectors of independent, equally sampled state-by-time matrices after burn-in.
+Each trajectory has equal weight. Reports absolute visitation fraction gap, Gaussian MMD and
+a pooled-anchor KS-style distance. Conditional distances are missing if any path misses the
+region. Up to 3D use all orthants, otherwise only lower orthants. Set
+maxanchors=typemax(Int) for all samples.
+
+Raw Monte Carlo p-values assume exchangeable whole runs under the null. Passing two
+matrices, fewer than two replicates per group, or permutations=0 gives descriptive distances
+only. Agreement cannot establish ergodicity.
 """
 function occupation_test(A::AbstractVector,B::AbstractVector; bandwidth,region=x->true,
                          permutations::Integer=499,maxanchors::Integer=256,seed=1)
@@ -115,10 +125,14 @@ occupation_test(A::AbstractMatrix,B::AbstractMatrix;kwargs...) = occupation_test
 """
     occupation_history(A, B, windows; kwargs...)
 
-Run `occupation_test` on increasing prefixes of each post-burn-in trajectory.
-Windows count samples. Each result includes Holm-adjusted p-values across all
-three statistics and all specified windows. Unavailable tests count toward
-the family size and retain missing values. Choose the windows in advance.
+For m tests, [Holm adjustment](https://en.wikipedia.org/wiki/Holm%E2%80%93Bonferroni_method)
+orders the raw p-values from smallest to largest and multiplies the p-value at rank i by `m−i+1`. Take the
+running maximum, cap at one and restore the original order.
+
+Run `occupation_test` on increasing prefixes of each post-burn-in trajectory. Windows count
+samples. Each result includes Holm-adjusted p-values across all three statistics and all
+specified windows. Unavailable tests count toward the family size and retain missing values.
+Choose the windows in advance.
 """
 function occupation_history(A::AbstractVector,B::AbstractVector,windows;kwargs...)
     lengths = collect(windows)

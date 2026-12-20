@@ -44,6 +44,8 @@ The first animation shows the same motion in two ways. The left panel tracks the
 
 ## What you can do
 
+[Work through the equations](docs/src/index.md) or [look up a function](docs/guide.md#look-up-a-formula) in Julia with `?winding_number`, for example.
+
 - **Simulate motion.** Use `simulate` for a single trajectory or `ensemble` for multiple starting points. Try [neural, cardiac and mechanical models](docs/guide.md#bioelectric-signals-and-biomechanics).
 - **Analyze signals.** Find [dominant frequencies](docs/guide.md#fourier-power-and-energy-spectra) with `signal_spectrum` and see when they occur with `spectrogram_plot`.
 - **Follow updates and flows.** Trace [map iterations](docs/guide.md#cobweb-plots) with `cobweb`, measure [winding](docs/guide.md#trace-a-field-around-a-circle) with `circle_scan`, or extract [nullcline curves and surfaces](docs/guide.md#transparent-nullclines-and-interactive-attractors) with `isocontours`.

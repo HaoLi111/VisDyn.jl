@@ -7,8 +7,12 @@ end
 """
     cobweb(f,x0;steps=512)
 
-Store the scalar iterates including x0 and the 2 × (2steps+1) cobweb path.
-Start at (x0,0), move vertically to f and horizontally to the identity line.
+In a [cobweb diagram](https://en.wikipedia.org/wiki/Cobweb_plot), the horizontal move copies
+the output back to the input, implementing `xₙ₊₁ = f(xₙ)`. The staircase shrinks near a
+differentiable fixed point with absolute slope below one.
+
+Return the sequence including `x0` in `states` and the drawing coordinates starting at
+`(x0,0)` in the two rows of `path`.
 """
 function cobweb(f,x0;steps::Integer=512)
     steps>0 || throw(ArgumentError("expected a positive number of updates"))
@@ -28,10 +32,10 @@ end
 """
     cobweb(f,g,u0;steps=512)
 
-Simultaneous update (a,b) = (f(x,y),g(x,y)). The two paths each have five
-axis-aligned segments per step. They project onto the xz and yz diagonals
-respectively, then meet at (a,b,0). Column i of states holds the pair
-before step i. The last column holds the final state.
+Simultaneous update (a,b) = (f(x,y),g(x,y)). The two paths each have five axis-aligned
+segments per step. They project onto the xz and yz diagonals respectively, then meet at
+(a,b,0). Column i of states holds the pair before step i. The last column holds the final
+state.
 """
 function cobweb(f,g,u0;steps::Integer=512)
     steps>0 || throw(ArgumentError("expected a positive number of updates"))
@@ -66,7 +70,12 @@ function cobweb_axis(x)
     collect(Float64,x)
 end
 
-"Plot a scalar cobweb with its map and identity line on a supplied grid."
+"""
+    cobweb_plot(f, x0, grid; steps=512, title="Scalar cobweb")
+
+Plot `y = f(x)` and the diagonal `y = x` together with the scalar path from `cobweb`. Their
+intersections are fixed points.
+"""
 function cobweb_plot(f,x0,grid;steps=512,title="Scalar cobweb")
     s = cobweb(f,x0;steps)
     x = cobweb_axis(grid)

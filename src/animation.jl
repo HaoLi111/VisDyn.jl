@@ -8,10 +8,11 @@ end
 """
     animate_sweep(solve, values, path; parameter="parameter", dims=(1,2,3), fps=8, threaded=false)
 
-Call solve(value) for each parameter, expecting fields t and U (states in
-columns). Render a GIF on shared space and time scales. Use dims=(1,2) for
-a planar view. With threaded=true the supplied solver must be thread-safe.
-Returns the trajectories in frame order for subsequent analysis.
+Each frame calls `solve(value)` and plots the selected rows of `U` on shared space and
+time scales. Hold the initial state fixed to isolate the effect of changing the parameter.
+
+Return runs in frame order. Each must have `t` and `U` fields with states in columns.
+Use `dims=(1,2)` for a planar view. Threaded execution requires a thread-safe solver.
 """
 function animate_sweep(solve,values,path;parameter="parameter",dims=(1,2,3),fps=8,threaded=false)
     params = collect(values)

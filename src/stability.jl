@@ -8,11 +8,15 @@ end
 """
     lyapunov_trace(f,V,t,U; gradient=nothing,level=nothing,atol=1e-9)
 
-Evaluate a differentiable, time-independent scalar V and its Lie derivative
-∇V(u)⋅f(u,t) on state columns. Supply gradient(u) or use ForwardDiff.
-Report positive rates, increases between saved values and samples outside
-V ≤ level (default V at the initial state), each with absolute tolerance atol.
-These sample indices diagnose a candidate and cannot certify stability.
+For `u′ = f(u,t)`, the chain rule gives `dV/dt = ∇V ⋅ f`. For a smooth autonomous flow, a
+[positive-definite V](https://underactuated.mit.edu/lyapunov.html) with nonpositive
+derivative throughout a neighborhood establishes Lyapunov stability there.
+
+Evaluate a differentiable, time-independent scalar V and its Lie derivative ∇V(u)⋅f(u,t) on
+state columns. Supply gradient(u) or use ForwardDiff. Report positive rates, increases
+between saved values and samples outside V ≤ level (default V at the initial state), each
+with absolute tolerance atol. These sample indices diagnose a candidate and cannot certify
+stability.
 """
 function lyapunov_trace(f,V,t,U::AbstractMatrix;gradient=nothing,level=nothing,atol=1e-9)
     check_stability_samples(t,U)
@@ -36,7 +40,13 @@ function lyapunov_trace(f,V,t,U::AbstractMatrix;gradient=nothing,level=nothing,a
     (;values,rates,level=c,positive,increases,outside)
 end
 
-"Extract V(u) = c as 2D paths or 3D triangle meshes for each c in levels."
+"""
+    lyapunov_levels(V, grid...; levels, method=:cubes)
+
+Interpolate the sampled scalar field at each requested value `V(u) = c`, producing planar
+paths or spatial triangle meshes. If V never increases along the flow, a trajectory starting
+in `V ≤ c` stays in that sublevel set.
+"""
 function lyapunov_levels(V,grid...;levels,method=:cubes)
     level_geometry(scalar_grid(V,grid),grid,nothing,levels,method)
 end
@@ -44,9 +54,13 @@ end
 """
     stability_plot(V,t,U,grid...;level=V(U[:,1]),opacity=.22,method=:cubes)
 
-Use one increasing uniform range per state coordinate. In 1D and 2D lift
-the trajectory onto the graph of V. In 3D show the state trajectory inside
-or outside the selected level surface. Colors along the path encode time.
+A planar path becomes `(x(t), y(t), V(x(t),y(t)))`, so descending segments show loss of V.
+For three state coordinates, compare the orbit with the boundary `V = level` in the original
+space.
+
+Use one increasing uniform range per state coordinate. In 1D and 2D lift the trajectory onto
+the graph of V. In 3D show the state trajectory inside or outside the selected level
+surface. Colors along the path encode time.
 """
 function stability_plot(V,t,U::AbstractMatrix,grid...;level=nothing,opacity=.22,method=:cubes,
                         title="Lyapunov function",camera=(38,26))
