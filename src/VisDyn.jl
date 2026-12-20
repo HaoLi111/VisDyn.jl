@@ -23,6 +23,7 @@ export convergence_rate, kaplan_yorke, spectrum_trace, local_dimensions, dimensi
 include("diagnostic_plots.jl")
 include("surfaces.jl")
 export nullcline_mesh, nullcline_band, mesh_plot, write_obj
+export isocontours, plot_isocontour!
 export section_plot, dimension_plot, lyapunov_plot, convergence_plot
 export nullcline_scan, poincare_map, dimension_estimates, lyapunov_spectrum, divergence_trace
 

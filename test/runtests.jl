@@ -171,3 +171,19 @@ end
     @test ismissing(convergence_rate(t,ones(6)).p)
     @test_throws ArgumentError convergence_rate(1:6,ones(6))
 end
+
+@testset "Reusable isocontours" begin
+    r = -2:.1:2
+    f(u,t) = [u[1]^2-1,u[2]+t]
+    a,b = isocontours(f,r,r;levels=[0.,5.])
+    @test length(a.paths)==2
+    @test all(path->all(p->abs(p[1])≈1,path),a.paths)
+    @test isempty(b.paths)
+    p = plotInit()
+    @test plot_isocontour!(p,a;opacity=.25) === p
+    @test_throws ArgumentError plot_isocontour!(p,a;opacity=2.)
+    g = isocontours((u,t)->u,r,r,r;component=3,levels=[-.25,.25])
+    @test all(m->m.area≈16,g)
+    @test all(m->all(v->v[3]≈m.level,m.vertices),g)
+    @test plot_isocontour!(plotInit(),first(g)) !== nothing
+end

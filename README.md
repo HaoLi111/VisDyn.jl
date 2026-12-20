@@ -70,17 +70,17 @@ Threaded callbacks should avoid shared mutable state. The
 
 ## Gallery and measurements
 
-| System | Parameter sweep | What to look for |
-|---|---|---|
-| [Lorenz](results/lorenz.png) | <img src="results/lorenz.gif" width="360" alt="Lorenz sweep over ρ"> | ρ from 12 to 36. Below about ρ = 24 orbits spiral into a fixed point after a transient. Above it they keep switching between both lobes. Magma colors track elapsed simulation time. [Frame table](results/lorenz_sweep.csv). |
-| [Rössler](results/rossler.png) | <img src="results/rossler.gif" width="360" alt="Rössler sweep over c"> | c from 2.5 to 6.5 with a = b = 0.2. A single loop doubles its period and becomes the spiral and fold of the [Rössler flow](https://mathworld.wolfram.com/RoesslerAttractor.html). Try `simulate(rossler,[5.,0.,0.],(0,180);dt=.01)` for the default c = 5.7. [Frame table](results/rossler_sweep.csv). |
-| [Chua circuit](results/chua.png) | <img src="results/chua.gif" width="360" alt="Chua sweep over α"> | α from 9 to 15.6. A stable focus gives way to a limit cycle, a single scroll and finally the double scroll across both lobes. [Frame table](results/chua_sweep.csv). |
-| [Hindmarsh–Rose](results/hindmarsh.png) | <img src="results/hindmarsh.gif" width="360" alt="Hindmarsh–Rose sweep over I"> | Input current I from 1.25 to 3.5. Rest gives way to fast spikes and slow recovery with [bursting parameters](https://repository.essex.ac.uk/28016/1/Thesis-BDNs%202020.pdf#page=102). [Frame table](results/hindmarsh_sweep.csv). |
+| System | Figure | Parameter sweep | What to look for |
+|---|---|---|---|
+| Lorenz | <img src="results/lorenz.png" width="300" alt="Lorenz"> | <img src="results/lorenz.gif" width="300" alt="Lorenz sweep over ρ"> | ρ from 12 to 36. Below about ρ = 24 orbits spiral into a fixed point after a transient. Above it they keep switching between both lobes. Magma colors track elapsed simulation time. [Frame table](results/lorenz_sweep.csv). |
+| Rössler | <img src="results/rossler.png" width="300" alt="Rössler"> | <img src="results/rossler.gif" width="300" alt="Rössler sweep over c"> | c from 2.5 to 6.5 with a = b = 0.2. A single loop doubles its period and becomes the spiral and fold of the [Rössler flow](https://mathworld.wolfram.com/RoesslerAttractor.html). Try `simulate(rossler,[5.,0.,0.],(0,180);dt=.01)` for the default c = 5.7. [Frame table](results/rossler_sweep.csv). |
+| Chua circuit | <img src="results/chua.png" width="300" alt="Chua circuit"> | <img src="results/chua.gif" width="300" alt="Chua sweep over α"> | α from 9 to 15.6. A stable focus gives way to a limit cycle, a single scroll and finally the double scroll across both lobes. [Frame table](results/chua_sweep.csv). |
+| Hindmarsh–Rose | <img src="results/hindmarsh.png" width="300" alt="Hindmarsh–Rose"> | <img src="results/hindmarsh.gif" width="300" alt="Hindmarsh–Rose sweep over I"> | Input current I from 1.25 to 3.5. Rest gives way to fast spikes and slow recovery with [bursting parameters](https://repository.essex.ac.uk/28016/1/Thesis-BDNs%202020.pdf#page=102). [Frame table](results/hindmarsh_sweep.csv). |
 
-| Example | What to look for |
-|---|---|
-| [Cardiovascular and neural signals](results/signals.png) | A two-element Windkessel driven by pulses, a Gaussian ECG template and an amplitude-modulated synthetic EEG. Colors encode amplitude. These are illustrative signals in arbitrary units. |
-| [Hopfield ring](results/hopfield.png) | Four initial phases simulated on CPU threads. Symmetric cosine weights and tanh activation approximate a continuous ring attractor on 64 discrete neurons. |
+| Example | Figure | What to look for |
+|---|---|---|
+| Cardiovascular and neural signals | <img src="results/signals.png" width="420" alt="Cardiovascular and neural signals"> | A two-element Windkessel driven by pulses, a Gaussian ECG template and an amplitude-modulated synthetic EEG. Colors encode amplitude. These are illustrative signals in arbitrary units. |
+| Hopfield ring | <img src="results/hopfield.png" width="420" alt="Hopfield ring"> | Four initial phases simulated on CPU threads. Symmetric cosine weights and tanh activation approximate a continuous ring attractor on 64 discrete neurons. |
 
 `simulate` uses fixed-step classical RK4 for nonstiff problems. Each column
 of U is one state. Use `ensemble(f, states, span; dt)` to run initial conditions
@@ -174,14 +174,14 @@ Run `julia --project=. scripts/biosignals.jl` to generate six paired figures.
 The left panel maps color to signal amplitude and the right maps color to time.
 Each CSV includes the time coordinate and all state variables.
 
-| Function | Example | Outputs |
-|---|---|---|
-| `fitzhugh_nagumo` | [Voltage and recovery](https://www.scholarpedia.org/article/FitzHugh-Nagumo) alternate between slow recovery and rapid excitation. | [Figure](results/fitzhugh_nagumo.png) · [CSV](results/fitzhugh_nagumo.csv) |
-| `hodgkin_huxley` | [Ion-channel dynamics](https://neuronaldynamics.epfl.ch/online/Ch2.S2.html) under constant current. The phase plot pairs membrane voltage with potassium activation n. | [Figure](results/hodgkin_huxley.png) · [CSV](results/hodgkin_huxley.csv) |
-| `wilson_cowan` | A simplified [excitatory–inhibitory population model](https://pmc.ncbi.nlm.nih.gov/articles/PMC4733815/) with normalized firing rates. | [Figure](results/wilson_cowan.png) · [CSV](results/wilson_cowan.csv) |
-| `ecg_oscillator` | A constant-rate oscillator inspired by [ECGSYN](https://physionet.org/content/ecgsyn/1.0.0/). Five periodic peaks define the PQRST waveform. Start off the phase origin, for example at [0, −1, 0]. | [Figure](results/ecg_oscillator.png) · [CSV](results/ecg_oscillator.csv) |
-| `rhythmic_joint` | A self-excited joint approaches a limit cycle through amplitude-dependent damping and cubic stiffness. | [Figure](results/rhythmic_joint.png) · [CSV](results/rhythmic_joint.csv) |
-| `bistable_motion` | A driven Duffing oscillator switches between two preferred positions. The portrait projects out the forcing phase. | [Figure](results/bistable_motion.png) · [CSV](results/bistable_motion.csv) |
+| Function | Figure | Example | Data |
+|---|---|---|---|
+| `fitzhugh_nagumo` | <img src="results/fitzhugh_nagumo.png" width="360" alt="fitzhugh_nagumo"> | [Voltage and recovery](https://www.scholarpedia.org/article/FitzHugh-Nagumo) alternate between slow recovery and rapid excitation. | [CSV](results/fitzhugh_nagumo.csv) |
+| `hodgkin_huxley` | <img src="results/hodgkin_huxley.png" width="360" alt="hodgkin_huxley"> | [Ion-channel dynamics](https://neuronaldynamics.epfl.ch/online/Ch2.S2.html) under constant current. The phase plot pairs membrane voltage with potassium activation n. | [CSV](results/hodgkin_huxley.csv) |
+| `wilson_cowan` | <img src="results/wilson_cowan.png" width="360" alt="wilson_cowan"> | A simplified [excitatory–inhibitory population model](https://pmc.ncbi.nlm.nih.gov/articles/PMC4733815/) with normalized firing rates. | [CSV](results/wilson_cowan.csv) |
+| `ecg_oscillator` | <img src="results/ecg_oscillator.png" width="360" alt="ecg_oscillator"> | A constant-rate oscillator inspired by [ECGSYN](https://physionet.org/content/ecgsyn/1.0.0/). Five periodic peaks define the PQRST waveform. Start off the phase origin, for example at [0, −1, 0]. | [CSV](results/ecg_oscillator.csv) |
+| `rhythmic_joint` | <img src="results/rhythmic_joint.png" width="360" alt="rhythmic_joint"> | A self-excited joint approaches a limit cycle through amplitude-dependent damping and cubic stiffness. | [CSV](results/rhythmic_joint.csv) |
+| `bistable_motion` | <img src="results/bistable_motion.png" width="360" alt="bistable_motion"> | A driven Duffing oscillator switches between two preferred positions. The portrait projects out the forcing phase. | [CSV](results/bistable_motion.csv) |
 
 The mechanical examples are simplified oscillators inspired by [rhythmic movement modeling](https://pmc.ncbi.nlm.nih.gov/articles/PMC9405407/).
 All six simulations are illustrative. The time unit varies by model, so compare

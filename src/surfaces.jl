@@ -1,17 +1,16 @@
-import Meshing
+import Meshing, Contour
 using LinearAlgebra: cross
 
 function derivative_grid(f,grid,component,t)
-    all(r -> r isa AbstractRange && length(r)>=2 && isfinite(first(r)) &&
+    d = length(grid)
+    d in (2,3) && all(r -> r isa AbstractRange && length(r)>=2 && isfinite(first(r)) &&
              isfinite(last(r)) && step(r)>0,grid) ||
-        throw(ArgumentError("supply three increasing uniform ranges"))
-    component in 1:3 || throw(ArgumentError("select component 1, 2 or 3"))
-    x,y,z = grid
-    A = Array{Float64}(undef,length(x),length(y),length(z))
+        throw(ArgumentError("supply two or three increasing uniform ranges"))
+    component in 1:d || throw(ArgumentError("invalid derivative component"))
+    A = Array{Float64}(undef,map(length,grid))
     for I in CartesianIndices(A)
-        i,j,k = Tuple(I)
-        du = f(Float64[x[i],y[j],z[k]],t)
-        length(du)==3 || throw(DimensionMismatch("expected a 3D field"))
+        du = f(Float64[grid[j][I[j]] for j in 1:d],t)
+        length(du)==d || throw(DimensionMismatch("field and grid dimensions differ"))
         A[I] = du[component]
         isfinite(A[I]) || throw(DomainError(A[I],"nonfinite derivative at $I"))
     end
@@ -88,7 +87,7 @@ function write_obj(path,mesh)
 end
 
 "Render extracted triangles colored by centroid height in the original box."
-function mesh_plot(mesh;title="Component $(mesh.component) = $(mesh.level)",camera=(38,28))
+function mesh_plot(mesh;title="Component $(mesh.component) = $(mesh.level)",camera=(38,28),opacity=1.)
     x,y,z = mesh.bounds
     p = plotInit(;title,camera,xlims=x,ylims=y,zlims=z,xlabel="x",ylabel="y",zlabel="z")
     isempty(mesh.faces) && throw(ArgumentError("no triangles to render"))
@@ -97,5 +96,44 @@ function mesh_plot(mesh;title="Component $(mesh.component) = $(mesh.level)",came
     gradient = palette_vis()
     colors = [gradient[clamp((h-z[1])/(z[2]-z[1]),0.,1.)] for h in heights]
     plot!(p,X,Y,Z;seriestype=:mesh3d,connections=mesh.faces,fillcolor=colors,
-          linewidth=0,linecolor=:black,colorbar=false)
+          linewidth=0,linecolor=:black,fillalpha=opacity,colorbar=false)
+end
+
+"""
+    isocontours(f, axes...; component=1, levels=(0.,), t=0., method=:cubes)
+
+Sample one signed derivative once. Return one geometry per level, with separate
+2D polylines in paths or indexed 3D triangles in vertices and faces.
+"""
+function isocontours(f,grid...;component::Int=1,levels=(0.,),t=0.,method=:cubes)
+    A = derivative_grid(f,grid,component,t)
+    bounds = map(extrema,grid)
+    map(collect(levels)) do value
+        level = Float64(value)
+        isfinite(level) || throw(ArgumentError("expected a finite level"))
+        if length(grid)==3
+            extract_surface(A,grid,component,level,method)
+        else
+            lo,hi = extrema(A)
+            lo==hi==level && throw(ArgumentError("entire grid at requested level"))
+            lines = Contour.lines(Contour.contour(grid...,A,level))
+            paths = [Contour.vertices(line) for line in lines]
+            (;paths,component,level,bounds)
+        end
+    end
+end
+
+"Add a reusable line or surface geometry to a Plots canvas."
+function plot_isocontour!(p,g;color="#88c7ff",opacity=.35,label="",kwargs...)
+    0<=opacity<=1 || throw(ArgumentError("opacity must lie in [0,1]"))
+    if hasproperty(g,:paths)
+        for (i,path) in enumerate(g.paths)
+            plot!(p,first.(path),last.(path);color,linealpha=opacity,linewidth=2,
+                  label=i==1 ? label : "",kwargs...)
+        end
+    elseif !isempty(g.faces)
+        plot!(p,eachrow(stack(g.vertices))...;seriestype=:mesh3d,connections=g.faces,
+              fillcolor=color,fillalpha=opacity,linewidth=0,linealpha=0,label,kwargs...)
+    end
+    p
 end
