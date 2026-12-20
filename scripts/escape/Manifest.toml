@@ -1439,6 +1439,12 @@ git-tree-sha1 = "81e6a9b435b0559b8ef7b817181c2a2abe1bb24a"
 uuid = "46d2c3a1-f734-5fdb-9937-b9b9aeba4221"
 version = "0.2.8"
 
+[[deps.MultipleTesting]]
+deps = ["Distributions", "SpecialFunctions", "StatsBase"]
+git-tree-sha1 = "1e98f8f732e7035c4333135b75605b74f3462b9b"
+uuid = "f8716d33-7c4a-5097-896f-ce0ecbd3ef6b"
+version = "0.6.0"
+
 [[deps.NLSolversBase]]
 deps = ["ADTypes", "DifferentiationInterface", "FiniteDiff", "LinearAlgebra"]
 git-tree-sha1 = "f96d38936d92d610318dec4d3b5ef37b0373c20f"
@@ -2394,7 +2400,7 @@ version = "0.6.1"
     StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 
 [[deps.VisDyn]]
-deps = ["ChaosTools", "Contour", "DSP", "Distances", "DynamicalSystemsBase", "FFTW", "FractalDimensions", "KernelDensity", "LinearAlgebra", "Meshing", "Plots", "Random", "StaticArrays"]
+deps = ["ChaosTools", "Contour", "DSP", "Distances", "DynamicalSystemsBase", "FFTW", "FractalDimensions", "KernelDensity", "LinearAlgebra", "Meshing", "MultipleTesting", "Plots", "Random", "StaticArrays"]
 path = "../.."
 uuid = "1588bc1c-8056-4c32-acf5-4774f276c6a0"
 version = "0.3.0"

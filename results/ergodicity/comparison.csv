@@ -1,7 +1,0 @@
-system,visit_left,visit_right,test,distance,p_raw,p_bonferroni_within_system
-Lorenz,0.599609375,0.599609375,visit,0.0,1.0,1.0
-Lorenz,0.599609375,0.599609375,mmd,0.03712158291102094,0.649,1.0
-Lorenz,0.599609375,0.599609375,ks,0.05246325788893483,0.461,1.0
-Double well,1.0,1.0,visit,0.0,1.0,1.0
-Double well,1.0,1.0,mmd,0.36639747371986353,0.001,0.003
-Double well,1.0,1.0,ks,0.55712890625,0.001,0.003

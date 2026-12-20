@@ -284,3 +284,23 @@ end
     @test_throws DimensionMismatch occupation_test(X,zeros(2,1);opts...)
     @test_throws ArgumentError occupation_test(X,Y.*NaN;opts...)
 end
+
+@testset "Increasing occupation windows" begin
+    X = zeros(2,4)
+    Y = [0. 0. 1. 1.; 0. 0. 1. 1.]
+    A,B = fill(X,8),fill(Y,8)
+    opts = (bandwidth=1.,permutations=199,seed=13)
+    rows = occupation_history(A,B,[2,4];opts...)
+    @test first(rows).statistic.ks == 0
+    @test last(rows).statistic.ks == .5
+    @test last(rows).pvalue == occupation_test(A,B;opts...).pvalue
+    @test last(rows).holm.ks ≈ 6*last(rows).pvalue.ks
+    @test first(rows).holm.mmd == 1
+    @test all(ismissing,only(occupation_history(X,Y,[2];opts...)).holm)
+    censored = occupation_history(A,B,[2,4];opts...,region=x->x[1]>0)
+    @test ismissing(last(censored).holm.mmd)
+    @test last(censored).holm.visit ≈ 6*last(censored).pvalue.visit
+    for windows in (Int[], [0], [4,2], [1,1], [5])
+        @test_throws ArgumentError occupation_history(A,B,windows;opts...)
+    end
+end
