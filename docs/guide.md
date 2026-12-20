@@ -19,6 +19,7 @@ julia --project=. scripts/biosignals.jl
 julia --project=. scripts/spectra.jl
 julia --project=. --threads=4 scripts/ergodicity.jl
 julia --project=. --threads=4 scripts/bifurcations.jl
+julia --project=. scripts/stability.jl
 julia --project=. --threads=4 scripts/animate.jl
 julia --project=. scripts/metrics.jl
 julia --project=. --threads=4 scripts/diagnostics.jl
@@ -72,6 +73,60 @@ hopf_plot(-0.5:0.05:1)  # analytic branches
 solve(μ) = simulate((u,t)->hopf(u,t;μ), [1.2,0.], (0.,34.); dt=.025)
 animate_sweep(solve,-0.5:0.05:1,"results/phase.gif"; dims=(1,2),parameter="μ")
 ```
+
+## Lyapunov stability
+
+Choose a differentiable, time-independent function V with a strict local
+minimum of zero at the equilibrium. For a smooth autonomous system, if
+**V̇ = ∇V ⋅ f ≤ 0** throughout a neighborhood, the equilibrium is Lyapunov
+stable. Nearby trajectories stay nearby. A compact sublevel component
+surrounding the equilibrium inside that neighborhood traps trajectories
+that start there. Convexity is optional. For an increasing quantity H with
+a strict local maximum, try V(u) = H(u★) − H(u).
+
+For the oscillator x′ = y, y′ = −x − γy, take V = (x² + y²)/2.
+Then V̇ = −γy². At γ = 0 the orbit conserves energy and generally never
+reaches the origin. For γ > 0 the only trajectory that stays in y = 0
+is the equilibrium. LaSalle’s invariance principle gives convergence.
+See [Tedrake, Lyapunov Analysis](https://underactuated.mit.edu/lyapunov.html).
+
+```julia
+using VisDyn
+V(u) = sum(abs2,u)/2
+f(u,t) = [u[2], -u[1] - 0.24u[2]]
+t,U = simulate(f,[1.4,0.],(0.,24.);dt=.01)
+a = lyapunov_trace(f,V,t,U)
+a.positive, a.increases, a.outside
+axis = -1.5:.025:1.5
+stability_plot(V,t,U,axis,axis)
+```
+
+`lyapunov_trace` uses [ForwardDiff.jl](https://github.com/JuliaDiff/ForwardDiff.jl)
+unless you supply `gradient=u->...`. It returns `values`, `rates` and three
+index lists. `positive` flags positive V̇, `increases` flags the later sample
+of an upward step in V, and `outside` flags samples above `level` (default
+initial V). Each comparison allows `atol`, default 10⁻⁹. A numerical
+integrator can introduce drift even if the exact rate vanishes. **A sampled
+path cannot verify the inequality throughout a neighborhood.**
+
+For one state coordinate, pass one range to plot (x,V). In two dimensions
+the dashed line traces the selected level on the graph. For a three-state
+trajectory pass three ranges to draw a transparent level surface. Extract
+the same geometry independently for other plots or export.
+
+```julia
+g(u,t) = [-u[2]-.12u[1], u[1]-.12u[2], -.16u[3]]
+t,U = simulate(g,[1.1,0.,.8],(0.,24.);dt=.01)
+r = -1.6:.08:1.6
+stability_plot(V,t,U,r,r,r;level=1.,opacity=.16)
+mesh = only(lyapunov_levels(V,r,r,r;levels=[1.]))
+write_obj("results/energy.obj",mesh)
+```
+
+Here V̇ = −0.12(x² + y²) − 0.16z², strictly negative away from the origin.
+The sphere V = 1 encloses the initial point. The mesh approximates this
+sphere by interpolation. Use a larger grid if the level meets a grid edge.
+With two ranges `lyapunov_levels` returns contour paths instead.
 
 ## Trace a field around a circle
 

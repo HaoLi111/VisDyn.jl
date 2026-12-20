@@ -340,3 +340,36 @@ end
     @test hopf_plot() !== nothing
     @test_throws ArgumentError hopf_plot([1.,2.])
 end
+
+@testset "Lyapunov functions and invariant levels" begin
+    V(u) = sum(abs2,u)/2
+    damp(u,t) = [u[2],-u[1]-.3u[2]]
+    t,U = simulate(damp,[1.,0.],(0.,10.);dt=.02)
+    result = lyapunov_trace(damp,V,t,U)
+    @test result.rates ≈ -.3 .* U[2,:].^2
+    @test result.level == .5
+    @test isempty(result.positive) && isempty(result.outside) && isempty(result.increases)
+    @test lyapunov_trace(damp,V,t,U;gradient=identity).rates ≈ result.rates
+    @test maximum(abs,lyapunov_trace(rotation,V,t,U).rates) < 1e-14
+    # An inconsistent saved path can gain energy even with a negative Lie derivative.
+    bad = lyapunov_trace((u,t)->-u,V,[0.,1.],[1. 2.])
+    @test isempty(bad.positive)
+    @test bad.increases == bad.outside == [2]
+    @test lyapunov_trace((u,t)->t*u,V,[0.,1.],[1. 2.]).positive == [2]
+    @test_throws DimensionMismatch lyapunov_trace((u,t)->[1.],V,t,U)
+    @test_throws ArgumentError lyapunov_trace(damp,V,t,U;atol=-1.)
+    @test_throws ArgumentError lyapunov_trace(damp,V,reverse(t),U)
+    grid = -1.3:.1:1.3
+    circle = only(lyapunov_levels(V,grid,grid;levels=[.5]))
+    @test length(circle.paths)==1
+    @test maximum(u->abs(V(u)-.5),only(circle.paths)) < .002
+    for method in (:cubes,:tetrahedra)
+        sphere = only(lyapunov_levels(V,grid,grid,grid;levels=[.5],method))
+        @test sphere.area ≈ 4π rtol=.02
+        @test maximum(u->abs(V(u)-.5),sphere.vertices) < .005
+    end
+    @test stability_plot(V,[0.,1.],[1. .5],grid) !== nothing
+    @test stability_plot(V,t,U,grid,grid) !== nothing
+    @test stability_plot(V,t,vcat(U,zeros(1,length(t))),grid,grid,grid) !== nothing
+    @test_throws ArgumentError stability_plot(V,t,U,grid)
+end

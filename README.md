@@ -13,6 +13,7 @@ Each frame starts from the same state. Purple marks early times and yellow marks
 - Simulate ODEs with RK4, run ensembles on CPU threads and [animate parameter sweeps](docs/guide.md#animate-a-parameter).
 - Explore [bifurcations](#bifurcations) in iterated maps and planar flows.
 - Plot vector fields, locate singularities by winding number and extract [nullcline curves and surfaces](#phase-space-geometry).
+- Check [Lyapunov functions](#lyapunov-stability) along trajectories and visualize trapping regions.
 - Measure recurrence, construct Poincaré maps and estimate [Lyapunov spectra and attractor dimensions](#chaos-and-recurrence).
 - Compare [regional distributions](#regional-ergodicity-diagnostics) and map [escape times](#escape-times-and-survivor-sets) on CPUs or GPUs.
 - Model [neurons, biosignals and motion](#bioelectric-signals-and-biomechanics) and analyze [Fourier and power spectra](#fourier-power-and-energy-spectra).
@@ -101,6 +102,14 @@ The plots below pair amplitude-colored signals with time-colored phase portraits
 | ![Lorenz nullclines](results/surfaces.png) | ![Orbit and transparent surfaces](results/renderers/gr_3d.png) |
 
 [Download the interactive Plotly view](results/renderers/nullclines.html) · [GR, OpenGL and Plotly benchmarks](scripts/renderers/README.md)
+
+## Lyapunov stability
+
+![Conservative and damped orbits lifted onto an energy surface, a 3D spiral in a level set and energy histories](results/stability/stability.png)
+
+Supply a scalar function `V(u)` to draw the trajectory at height V. The conservative oscillator stays on one contour. Damping makes the orbit descend. In three dimensions, the transparent surface marks the boundary of **V ≤ 1**.
+
+[Stability conditions and usage](docs/guide.md#lyapunov-stability) · [Example](scripts/stability.jl) · [Energy and rate CSV](results/stability/energy.csv) · [3D mesh](results/stability/energy.obj)
 
 ## Chaos and recurrence
 
