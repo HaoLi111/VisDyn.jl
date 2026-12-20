@@ -51,29 +51,6 @@ samples. Repeat with a finer grid and vary the radius. Sampled near-zero
 vectors raise a DomainError. Use `plotVF!` and `plotNullCline!` on a
 `plotInit()` canvas for a full phase portrait.
 
-## Check a boundary and measure returns
-
-```julia
-disk_check(fx,fy; r=1.)
-t,U = simulate_disk(fx,fy,[.75,0.],(0,20); dt=.005)
-recurrence_times(t,U; ε=.01)
-section_returns(t,U,u -> u[2])
-```
-
-![Return diagnostics](results/recurrence.png)
-
-The example rotates at constant radius, since x dx/dt + y dy/dt = 0.
-The white dots on the right mark upward section crossings. The
-[return log](results/returns.txt) also records the first sample back in the
-initial neighborhood after each exit. Small neighborhoods may require smaller time steps.
-The disk guard checks outward normal velocity at sampled boundary angles
-and rejects escaped saved states. It cannot certify behavior between samples.
-
-A bounded dissipative flow can converge to a sink. The
-[Poincaré recurrence theorem](https://math.vanderbilt.edu/peters10/teaching/Spring2011/Lecture%2017%20-%20Recurrence%20theorems.pdf)
-requires a finite invariant measure and describes almost-everywhere returns.
-Finite-time diagnostics alone cannot prove recurrence.
-
 ## Animate a parameter
 
 ```julia
@@ -93,11 +70,15 @@ Threaded callbacks should avoid shared mutable state. The
 
 ## Gallery and measurements
 
+| System | Parameter sweep | What to look for |
+|---|---|---|
+| [Lorenz](results/lorenz.png) | <img src="results/lorenz.gif" width="360" alt="Lorenz sweep over ρ"> | ρ from 12 to 36. Below about ρ = 24 orbits spiral into a fixed point after a transient. Above it they keep switching between both lobes. Magma colors track elapsed simulation time. [Frame table](results/lorenz_sweep.csv). |
+| [Rössler](results/rossler.png) | <img src="results/rossler.gif" width="360" alt="Rössler sweep over c"> | c from 2.5 to 6.5 with a = b = 0.2. A single loop doubles its period and becomes the spiral and fold of the [Rössler flow](https://mathworld.wolfram.com/RoesslerAttractor.html). Try `simulate(rossler,[5.,0.,0.],(0,180);dt=.01)` for the default c = 5.7. [Frame table](results/rossler_sweep.csv). |
+| [Chua circuit](results/chua.png) | <img src="results/chua.gif" width="360" alt="Chua sweep over α"> | α from 9 to 15.6. A stable focus gives way to a limit cycle, a single scroll and finally the double scroll across both lobes. [Frame table](results/chua_sweep.csv). |
+| [Hindmarsh–Rose](results/hindmarsh.png) | <img src="results/hindmarsh.gif" width="360" alt="Hindmarsh–Rose sweep over I"> | Input current I from 1.25 to 3.5. Rest gives way to fast spikes and slow recovery with [bursting parameters](https://repository.essex.ac.uk/28016/1/Thesis-BDNs%202020.pdf#page=102). [Frame table](results/hindmarsh_sweep.csv). |
+
 | Example | What to look for |
 |---|---|
-| [Lorenz](results/lorenz.png) and [Chua circuit](results/chua.png) | Magma colors track elapsed simulation time across both lobes. |
-| [Rössler attractor](results/rossler.png) | Spiral and fold of the [Rössler flow](https://mathworld.wolfram.com/RoesslerAttractor.html). Try `simulate(rossler,[5.,0.,0.],(0,180);dt=.01)` with defaults a = b = 0.2 and c = 5.7. |
-| [Hindmarsh–Rose](results/hindmarsh.png) | Fast spikes and slow recovery with [bursting parameters](https://repository.essex.ac.uk/28016/1/Thesis-BDNs%202020.pdf#page=102). |
 | [Cardiovascular and neural signals](results/signals.png) | A two-element Windkessel driven by pulses, a Gaussian ECG template and an amplitude-modulated synthetic EEG. Colors encode amplitude. These are illustrative signals in arbitrary units. |
 | [Hopfield ring](results/hopfield.png) | Four initial phases simulated on CPU threads. Symmetric cosine weights and tanh activation approximate a continuous ring attractor on 64 discrete neurons. |
 
