@@ -54,9 +54,9 @@ function render(io,history_io)
     savefig(fig,joinpath(out,"density.png"))
     charts = map((:mmd,:ks),("Gaussian MMD","Orthant KS distance")) do key,title
         panel = plotInit(;title,xlabel="Observation window (time units)",ylabel="Distance",
-            legend=:topright,legend_foreground_color=:black,legend_background_color=:black,
+            legend=:right,legend_foreground_color=:black,legend_background_color=:black,
             legendfontcolor=VisDyn.LAVENDER,xscale=:log2,xticks=([8,16,32,64,128],string.([8,16,32,64,128])),
-            ylims=(0,:auto))
+            ylims=(0,key == :mmd ? .45 : .85))
         for (rows,label,color) in ((lorenz_rows,"Lorenz","#ff5474"),(well_rows,"Double well","#ffcd78"))
             plot!(panel,[r.samples/2 for r in rows],[r.statistic[key] for r in rows];
                 label,color,lw=2,marker=:circle)

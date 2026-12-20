@@ -575,3 +575,25 @@ if scanning several regions or time windows.
 slow mixing, a remaining transient, or distinct basins. Agreement can also occur
 when neither group has sampled another basin. Check longer windows, independent
 starts and smaller integration steps before interpreting the result.
+
+### Does the difference persist over time?
+
+With the same post-burn-in ensembles `A` and `B`, choose observation windows
+in advance. Each window counts samples starting at the first retained state.
+
+```julia
+rows = occupation_history(A, B, [16,32,64,128,256];
+    region=u->u[3]>20, bandwidth=1.5, permutations=999, seed=17)
+[(r.samples, r.statistic.mmd, r.holm.mmd) for r in rows]
+```
+
+![Lorenz distances generally decline as observation windows grow while double-well distances level off](results/ergodicity/history.png)
+
+The [window table](results/ergodicity/history.csv) reports both raw and
+Holm-adjusted p-values. [MultipleTesting.jl](https://github.com/juliangehring/MultipleTesting.jl)
+adjusts across all 15 tests per system (three statistics at five nested windows).
+The shortest Lorenz window gave a raw KS-style p-value of 0.012, which rose to
+0.18 after correction. In the double well both distribution tests detected a
+difference at every window (adjusted p = 0.015). Compare trends within each
+system because the coordinate scales and Gaussian bandwidths differ.
+The nested windows share observations and provide no extra independent runs.
