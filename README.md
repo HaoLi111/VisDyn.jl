@@ -1,6 +1,8 @@
 # VisDyn.jl
 
-Simulate dynamical systems in Julia, visualize their motion and explore how it changes over time.
+Can the arrows along a circle reveal an equilibrium hidden inside? If the vector field is continuous throughout the disk, a nonzero [winding number](docs/guide.md#trace-a-field-around-a-circle) guarantees at least one.
+
+VisDyn.jl uses Julia to visualize the geometry behind theorems in dynamical systems. Trace [nullclines](docs/guide.md#transparent-nullclines-and-interactive-attractors) to see where each variable’s rate of change is zero, use [Lyapunov functions](docs/guide.md#lyapunov-stability) to visualize regions that trap trajectories, and watch [bifurcations](#bifurcations) turn steady states into oscillations.
 
 [Quick start](#quick-start) · [Gallery](#gallery) · [Functions](#what-you-can-do) · [Guide](docs/guide.md) · [Bifurcations](#bifurcations)
 
