@@ -373,3 +373,31 @@ end
     @test stability_plot(V,t,vcat(U,zeros(1,length(t))),grid,grid,grid) !== nothing
     @test_throws ArgumentError stability_plot(V,t,U,grid)
 end
+
+@testset "Scalar and coupled cobwebs" begin
+    s = cobweb(x->x/2,1.;steps=2)
+    @test s.states == [1.,.5,.25]
+    @test s.path == [1. 1. .5 .5 .25; 0. .5 .5 .25 .25]
+    @test length(cobweb(identity,0.).states) == 513
+    f(x,y) = y/2
+    g(x,y) = (1+x)/2
+    c = cobweb(f,g,(.2,.8))
+    @test size(c.states) == (2,513)
+    @test c.states[:,2] ≈ [.4,.6]
+    @test c.states[:,end] ≈ [1/3,2/3]
+    @test c.xpath[:,1:6] ≈ [.2 .2 .2 .4 .4 .4; .8 .8 0 0 0 .6; 0 .4 .4 .4 0 0]
+    @test c.ypath[:,1:6] ≈ [.2 .2 0 0 0 .4; .8 .8 .8 .6 .6 .6; 0 .6 .6 .6 0 0]
+    for path in (s.path,c.xpath,c.ypath)
+        segments = diff(path;dims=2)
+        @test all(v->count(!iszero,v)<=1,eachcol(segments))
+        @test all(iszero,segments[:,1:end-1].*segments[:,2:end])
+    end
+    @test c.xpath[:,1:5:end] == c.ypath[:,1:5:end] == vcat(c.states,zeros(1,513))
+    grid = 0:.05:1
+    @test cobweb_plot(identity,.5,grid;steps=2) !== nothing
+    @test cobweb_plot(f,g,(.2,.8),grid,grid;steps=2) !== nothing
+    @test_throws ArgumentError cobweb(identity,1;steps=0)
+    @test_throws DomainError cobweb(x->Inf,.2)
+    @test_throws DimensionMismatch cobweb(f,g,[1.])
+    @test_throws ArgumentError cobweb_plot(f,g,(.2,.8),grid,grid;opacity=2)
+end

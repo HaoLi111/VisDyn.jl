@@ -1,158 +1,56 @@
 # VisDyn.jl
 
-Simulate dynamical systems in Julia and see how trajectories change with parameters, initial conditions and time.
+Explore dynamical systems in Julia. Simulate a trajectory, change a parameter, and see when a fixed point gives way to a cycle.
 
-| Lorenz · ρ from 12 to 36 | Hindmarsh–Rose · current from 1.25 to 3.5 |
-|:---:|:---:|
-| ![Lorenz attractor](results/lorenz.gif) | ![Hindmarsh–Rose neuron](results/hindmarsh.gif) |
-
-Each frame starts from the same state. Purple marks early times and yellow marks later times.
-
-## What you can do
-
-- Simulate ODEs with RK4, run ensembles on CPU threads and [animate parameter sweeps](docs/guide.md#animate-a-parameter).
-- Explore [bifurcations](#bifurcations) in iterated maps and planar flows.
-- Plot vector fields, locate singularities by winding number and extract [nullcline curves and surfaces](#phase-space-geometry).
-- Check [Lyapunov functions](#lyapunov-stability) along trajectories and visualize trapping regions.
-- Measure recurrence, construct Poincaré maps and estimate [Lyapunov spectra and attractor dimensions](#chaos-and-recurrence).
-- Compare [regional distributions](#regional-ergodicity-diagnostics) and map [escape times](#escape-times-and-survivor-sets) on CPUs or GPUs.
-- Model [neurons, biosignals and motion](#bioelectric-signals-and-biomechanics) and analyze [Fourier and power spectra](#fourier-power-and-energy-spectra).
+[Quick start](#quick-start) · [Gallery](#gallery) · [Functions](#what-you-can-do) · [Guide](docs/guide.md)
 
 ## Quick start
 
-From the repository root with Julia 1.10 or later, run
-
-```sh
-julia --project=. -e 'using Pkg; Pkg.instantiate()'
-julia --project=. -t4 scripts/test.jl
-julia --project=. -t4 scripts/bifurcations.jl
-```
-
-For an interactive plot, start `julia --project=.` and enter
+With Julia 1.10 or later, open the repository and run `julia --project=.`. At the Julia prompt, try the logistic map.
 
 ```julia
+using Pkg
+Pkg.instantiate()
 using VisDyn
-t,U = simulate(lorenz, [1.,1.,1.], (0.,40.); dt=.01)
-plotTrajectory!(plotInit(), eachrow(U)...; t)
+
+# Follow one starting point for 12 steps.
+cobweb_plot(x -> logistic_map(x, 2.75), 0.08, 0:0.002:1; steps=12)
+
+# Compare three starting points as the growth rate changes.
+scan = bifurcation_scan(logistic_map, 2.8:0.001:4, [0.13, 0.41, 0.77];
+                        burnin=2500, keep=256)
+bifurcation_plot(scan; xlabel="Growth rate r", limits=(0, 1))
 ```
 
-[Examples and methods](docs/guide.md) · [Reproduce the figures](docs/guide.md#run-from-this-repository) · [Timing and accuracy](results/metrics.csv)
+## Gallery
 
-## Bifurcations
+In the first animation, the staircase on the left closes in on a fixed point. In the diagram beside it, read each vertical slice as the values the map keeps visiting. At **r = 3**, the fixed point loses stability and a two-cycle emerges.
 
-### Period doubling
+| **Cobweb plots** · [Rotate in 3D](results/cobweb/coupled.html)<br><img src="results/cobweb/cobweb.gif" width="440" alt="The logistic map approaches a fixed point beside a coupled map with two update paths"> | **Period doubling** · [Feigenbaum ratios](results/bifurcations/feigenbaum.csv)<br><img src="results/bifurcations/logistic.png" width="440" alt="The logistic map splits from one attracting value into two, then four and more"> |
+|:---:|:---:|
+| **Lorenz · ρ from 12 to 36** · [ρ CSV](results/lorenz_sweep.csv)<br><img src="results/lorenz.gif" width="440" alt="Lorenz · ρ from 12 to 36"> | **Hindmarsh–Rose · I from 1.25 to 3.5** · [I CSV](results/hindmarsh_sweep.csv)<br><img src="results/hindmarsh.gif" width="440" alt="Hindmarsh–Rose · I from 1.25 to 3.5"> |
+| **Rössler · c from 2.5 to 6.5** · [c CSV](results/rossler_sweep.csv)<br><img src="results/rossler.gif" width="440" alt="Rössler · c from 2.5 to 6.5"> | **Chua circuit · α from 9 to 15.6** · [α CSV](results/chua_sweep.csv)<br><img src="results/chua.gif" width="440" alt="Chua circuit · α from 9 to 15.6"> |
+| **Supercritical Hopf bifurcation** · [Model](docs/guide.md#bifurcations)<br><img src="results/bifurcations/hopf.gif" width="440" alt="Supercritical Hopf bifurcation"> | **Vector field and winding number** · [Method](docs/guide.md#trace-a-field-around-a-circle)<br><img src="results/winding.png" width="440" alt="Vector field and winding number"> |
+| **FitzHugh–Nagumo** · [CSV](results/fitzhugh_nagumo.csv)<br><img src="results/fitzhugh_nagumo.gif" width="440" alt="FitzHugh–Nagumo"> | **Hodgkin–Huxley** · [CSV](results/hodgkin_huxley.csv)<br><img src="results/hodgkin_huxley.gif" width="440" alt="Hodgkin–Huxley"> |
+| **Wilson–Cowan** · [CSV](results/wilson_cowan.csv)<br><img src="results/wilson_cowan.gif" width="440" alt="Wilson–Cowan"> | **ECG oscillator** · [CSV](results/ecg_oscillator.csv)<br><img src="results/ecg_oscillator.gif" width="440" alt="ECG oscillator"> |
+| **Rhythmic joint** · [CSV](results/rhythmic_joint.csv)<br><img src="results/rhythmic_joint.gif" width="440" alt="Rhythmic joint"> | **Driven double well** · [CSV](results/bistable_motion.csv)<br><img src="results/bistable_motion.gif" width="440" alt="Driven double well"> |
+| **Pressure, ECG and EEG** · [Models](docs/guide.md#gallery-and-measurements)<br><img src="results/signals.png" width="440" alt="Pressure, ECG and EEG"> | **Hopfield ring** · [Model](docs/guide.md#gallery-and-measurements)<br><img src="results/hopfield.png" width="440" alt="Hopfield ring"> |
+| **Derivative zero surfaces** · [Meshes](docs/guide.md#3d-nullcline-meshes)<br><img src="results/surfaces.png" width="440" alt="Derivative zero surfaces"> | **Transparent nullclines** · [Rotate in 3D](results/renderers/nullclines.html)<br><img src="results/renderers/gr_3d.png" width="440" alt="Transparent nullclines"> |
+| **Lyapunov stability** · [Energy CSV](results/stability/energy.csv)<br><img src="results/stability/stability.png" width="440" alt="Lyapunov stability"> | **Poincaré section and return map** · [Method](docs/guide.md#nullclines-and-sections)<br><img src="results/section.png" width="440" alt="Poincaré section and return map"> |
+| **Dimension convergence** · [CSV](results/dimension_history.csv)<br><img src="results/dimension_history.png" width="440" alt="Dimension convergence"> | **Local dimensions and growth** · [CSV](results/local_dimensions.csv)<br><img src="results/local_dimensions.png" width="440" alt="Local dimensions and growth"> |
+| **Regional occupation densities** · [Tests](results/ergodicity/comparison.csv)<br><img src="results/ergodicity/density.png" width="440" alt="Regional occupation densities"> | **Distribution distances over time** · [Adjusted p-values](results/ergodicity/history.csv)<br><img src="results/ergodicity/history.png" width="440" alt="Distribution distances over time"> |
+| **Mandelbrot escape times** · [Map](docs/guide.md#escape-times-and-survivor-sets)<br><img src="results/escape/mandelbrot.png" width="440" alt="Mandelbrot escape times"> | **Finite-time survivor sets** · [3D mesh](results/escape/survivors.obj)<br><img src="results/escape/flow.png" width="440" alt="Finite-time survivor sets"> |
+| **Fourier, power and energy spectra** · [Method](docs/guide.md#fourier-power-and-energy-spectra)<br><img src="results/spectra/channels.png" width="440" alt="Fourier, power and energy spectra"> | **Integration error and aliasing** · [Sampling](docs/guide.md#separate-solver-error-from-sampling-error)<br><img src="results/spectra/errors.png" width="440" alt="Integration error and aliasing"> |
+| **Lyapunov exponents** · [Method](docs/guide.md#scaling-and-instability)<br><img src="results/lyapunov.png" width="440" alt="Lyapunov exponents"> | **CPU speedups** · [Benchmark](docs/guide.md#when-to-use-cpu-threads)<br><img src="results/parallel.png" width="440" alt="CPU speedups"> |
 
-![Logistic map with dashed lines at the first two period doublings](results/bifurcations/logistic.png)
+[Original stills and data](results/) · [Reproduce the figures](docs/guide.md#run-from-this-repository) · [Timing and accuracy](results/metrics.csv) · [Renderer benchmarks](scripts/renderers/README.md)
 
-Read each vertical slice as the late iterates of the [logistic map](https://mathworld.wolfram.com/LogisticMap.html) **xₙ₊₁ = r xₙ(1 − xₙ)**.
-Brighter pixels received more visits across three starting points. At r = 3 the fixed point loses stability and an attracting two-cycle appears. At r = 1 + √6 the two-cycle gives way to a four-cycle.
+## What you can do
 
-```julia
-s = bifurcation_scan(logistic_map, 2.8:0.001:4, [.13,.41,.77]; burnin=2500, keep=256)
-bifurcation_plot(s; xlabel="Growth rate r", limits=(0,1))
-```
-
-The [superstable cycles](results/bifurcations/feigenbaum.csv) give a successive gap ratio of **4.669201** at period 1024, close to [Feigenbaum’s constant](https://mathworld.wolfram.com/FeigenbaumConstant.html).
-
-### Supercritical Hopf bifurcation
-
-![A selected Hopf branch in 3D and two simulated trajectories in its phase plane](results/bifurcations/hopf.gif)
-
-Each plane on the left holds μ fixed. The solid line marks the attracting origin and the dashed line marks its unstable continuation. On the right, two trajectories approach the origin for μ ≤ 0, slowly at μ = 0. For μ > 0 they approach the circle **x² + y² = μ**. White dots on the right mark the final states.
-
-[MIT lecture notes, p. 5](https://www.ocw.mit.edu/courses/12-006j-nonlinear-dynamics-chaos-fall-2022/mit12_006jf22_lec10-11.pdf#page=5) · [Julia examples](docs/guide.md#bifurcations) · [Figure script](scripts/bifurcations.jl)
-
-## Gallery and measurements
-
-| System | Trajectory | Sweep | Frame data |
-|---|---|---|---|
-| Lorenz | <img src="results/lorenz.png" width="300" alt="Lorenz"> | <img src="results/lorenz.gif" width="300" alt="Lorenz sweep over ρ"> | [ρ CSV](results/lorenz_sweep.csv) |
-| Rössler | <img src="results/rossler.png" width="300" alt="Rössler"> | <img src="results/rossler.gif" width="300" alt="Rössler sweep over c"> | [c CSV](results/rossler_sweep.csv) |
-| Chua circuit | <img src="results/chua.png" width="300" alt="Chua circuit"> | <img src="results/chua.gif" width="300" alt="Chua sweep over α"> | [α CSV](results/chua_sweep.csv) |
-| Hindmarsh–Rose | <img src="results/hindmarsh.png" width="300" alt="Hindmarsh–Rose"> | <img src="results/hindmarsh.gif" width="300" alt="Hindmarsh–Rose sweep over I"> | [I CSV](results/hindmarsh_sweep.csv) |
-
-[Model descriptions and parameters](docs/guide.md#gallery-and-measurements)
-
-## Bioelectric signals and biomechanics
-
-| Synthetic ECG, EEG and pressure | Hopfield ring attractor |
-|---|---|
-| ![Synthetic biosignals](results/signals.png) | ![Hopfield network](results/hopfield.png) |
-
-The plots below pair amplitude-colored signals with time-colored phase portraits. Select a model name for its sample data.
-
-| [FitzHugh–Nagumo](results/fitzhugh_nagumo.csv) | [Hodgkin–Huxley](results/hodgkin_huxley.csv) |
-|---|---|
-| ![Excitation and recovery](results/fitzhugh_nagumo.png) | ![Action potentials](results/hodgkin_huxley.png) |
-| [Wilson–Cowan](results/wilson_cowan.csv) | [ECG oscillator](results/ecg_oscillator.csv) |
-| ![Neural populations](results/wilson_cowan.png) | ![ECG waveform](results/ecg_oscillator.png) |
-| [Rhythmic joint](results/rhythmic_joint.csv) | [Driven double well](results/bistable_motion.csv) |
-| ![Joint motion](results/rhythmic_joint.png) | ![Bistable motion](results/bistable_motion.png) |
-
-[Model references and stimulus example](docs/guide.md#bioelectric-signals-and-biomechanics)
-
-## Phase space geometry
-
-[Follow a vector field around a circle](docs/guide.md#trace-a-field-around-a-circle) to measure the net index of enclosed singularities.
-
-![Circle scan and winding number](results/winding.png)
-
-| [Derivative zero surfaces](docs/guide.md#3d-nullcline-meshes) | [Transparent contours](docs/guide.md#transparent-nullclines-and-interactive-attractors) |
-|---|---|
-| ![Lorenz nullclines](results/surfaces.png) | ![Orbit and transparent surfaces](results/renderers/gr_3d.png) |
-
-[Download the interactive Plotly view](results/renderers/nullclines.html) · [GR, OpenGL and Plotly benchmarks](scripts/renderers/README.md)
-
-## Lyapunov stability
-
-![Conservative and damped orbits lifted onto an energy surface, a 3D spiral in a level set and energy histories](results/stability/stability.png)
-
-Supply a scalar function `V(u)` to draw the trajectory at height V. The conservative oscillator stays on one contour. Damping makes the orbit descend. In three dimensions, the transparent surface marks the boundary of **V ≤ 1**.
-
-[Stability conditions and usage](docs/guide.md#lyapunov-stability) · [Example](scripts/stability.jl) · [Energy and rate CSV](results/stability/energy.csv) · [3D mesh](results/stability/energy.obj)
-
-## Chaos and recurrence
-
-[Sample plane crossings](docs/guide.md#nullclines-and-sections) to turn a continuous trajectory into a return map.
-
-![Lorenz section and return map](results/section.png)
-
-Compare [Lyapunov growth](docs/guide.md#scaling-and-instability) and [dimension estimates](docs/guide.md#dimension-convergence-and-the-kaplanyorke-conjecture) across observation windows and locations.
-
-![Flow and section dimensions](results/dimension_history.png)
-![Local slopes and tangent growth](results/local_dimensions.png)
-
-## Regional ergodicity diagnostics
-
-Do different starting regions lead to similar long-run distributions? The Lorenz samples overlap, while the driven double well retains two distinct populations. Finite simulations cannot prove ergodicity.
-
-![Regional occupation densities](results/ergodicity/density.png)
-![Gaussian MMD and orthant KS distances over time](results/ergodicity/history.png)
-
-[Methods and assumptions](docs/guide.md#regional-ergodicity-diagnostics) · [Adjusted p-values](results/ergodicity/history.csv)
-
-## Escape times and survivor sets
-
-Black marks orbits that stayed inside the disk for 160 iterations. For continuous systems, the same finite-time criterion defines a boundary in initial-state space.
-
-![Mandelbrot escape times](results/escape/mandelbrot.png)
-![ODE survivor mesh and slices](results/escape/flow.png)
-
-[Map and ODE examples](docs/guide.md#escape-times-and-survivor-sets) · [CPU, CUDA and hybrid execution](scripts/escape/README.md)
-
-## Fourier, power and energy spectra
-
-Compare channels in time and frequency, then vary the integration step and sampling rate separately.
-
-![Two-channel spectral analysis](results/spectra/channels.png)
-![Integration error and aliasing](results/spectra/errors.png)
-
-[Normalization and examples](docs/guide.md#fourier-power-and-energy-spectra) · [Multidimensional FFT](results/spectra/waves.png)
-
-## When to use CPU threads
-
-Start with independent trajectories for sweeps. For a single large system, benchmark parallel work inside the derivative.
-
-![CPU speedups across system sizes](results/parallel.png)
-
-[Hardware, measurements and reproduction steps](docs/guide.md#when-to-use-cpu-threads)
+- **Simulate and animate.** Run one trajectory with `simulate`, multiple starts with `ensemble`, or a [parameter sweep](docs/guide.md#animate-a-parameter) with `animate_sweep`.
+- **Explore maps and bifurcations.** Trace [scalar or coupled updates](docs/guide.md#cobweb-plots) with `cobweb`, estimate Feigenbaum ratios with `feigenbaum_sequence`, or plot [Hopf cycles](docs/guide.md#bifurcations) with `hopf_plot`.
+- **Study phase space.** Measure [winding](docs/guide.md#trace-a-field-around-a-circle) with `circle_scan`, extract [nullclines and surfaces](docs/guide.md#transparent-nullclines-and-interactive-attractors) with `isocontours`, and build return maps with `poincare_map`.
+- **Check stability.** Supply a [Lyapunov function](docs/guide.md#lyapunov-stability). Use `lyapunov_trace` to check its rate of change, `stability_plot` to follow an orbit, and `lyapunov_levels` to extract contours or meshes.
+- **Measure chaos.** Estimate [Lyapunov exponents](docs/guide.md#scaling-and-instability) with `lyapunov_spectrum` and track [dimension estimates](docs/guide.md#dimension-convergence-and-the-kaplanyorke-conjecture) with `dimension_history`.
+- **Compare starting points.** Use `occupation_test` and `occupation_history` to compare [where trajectories spend time](docs/guide.md#regional-ergodicity-diagnostics). Map [escape times](scripts/escape/README.md) on CPUs or GPUs with `escape_grid`.
+- **Analyze signals.** Model [neurons, biosignals and motion](docs/guide.md#bioelectric-signals-and-biomechanics). Use `signal_spectrum` and `spectrogram_plot` to see [which frequencies dominate](docs/guide.md#fourier-power-and-energy-spectra) and when.

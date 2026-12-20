@@ -17,6 +17,8 @@ include("colorMap.jl")
 include("plotGradient.jl")
 include("animation.jl")
 include("bifurcations.jl")
+include("cobweb.jl")
+export cobweb, cobweb_plot
 export logistic_map, bifurcation_scan, bifurcation_plot, feigenbaum_sequence, hopf, hopf_plot
 export animate_sweep
 include("diagnostics.jl")
