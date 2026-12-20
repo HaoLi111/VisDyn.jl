@@ -257,3 +257,56 @@ the grid to check convergence. Small features, tangencies and surfaces
 coinciding with the box boundary can be missed. An empty mesh means no
 resolved triangles. A field equal to the level throughout the sampled grid
 raises an error because it defines no unique surface there.
+
+## When to use CPU threads
+
+Start with **independent trajectories** when sweeping parameters, testing
+initial conditions or mapping basins of attraction. For a single expensive
+trajectory, try parallel work inside the derivative. A useful guide is how
+much computation can run independently before the next synchronization.
+
+![CPU speedups](results/parallel.png)
+
+On the eight-core Intel Core i7-9700K used here, the same eight 256-neuron
+trajectories took **5.18 ms** with eight threads across runs and **14.77 ms**
+with eight threads inside each derivative. For a single 4,096-neuron system
+(16,384 state variables), four threads inside the derivative reduced the
+median from 53.07 to 19.49 ms. Eight threads gave similar performance.
+For 16 neurons even two threads made the solve slower.
+
+### Where parallel work happens
+
+- `simulate` advances time serially. Each RK4 stage needs the previous stage.
+  The benchmark's coupled Hodgkin–Huxley ring reads a common state and writes
+  disjoint neuron derivatives. This schedules work four times per time step.
+  The example lives in [parallel.jl](scripts/parallel.jl).
+- `ensemble` schedules independent initial states on Julia threads.
+  `animate_sweep(...; threaded=true)` does the same for parameter values.
+  Rendering and GIF encoding follow the solves. The 4.20× speedup for 49
+  Lorenz trajectories covers the simulation phase alone.
+- `hopfield_ring` uses a dense matrix-vector multiply. BLAS can thread this
+  operation independently of Julia's tasks. Increasing the BLAS thread
+  count gave little benefit through 512 states and a modest gain at 2,048.
+  For a threaded ensemble start with `OPENBLAS_NUM_THREADS=1`, then measure
+  other settings. See [Julia's BLAS threading guidance](https://docs.julialang.org/en/v1/manual/performance-tips/#Multithreading-and-linear-algebra).
+  The chart reports configured pool sizes. The library chooses how many
+  threads a particular operation actually uses.
+
+### Repeat the measurements
+
+```sh
+julia --project=. scripts/parallel.jl
+julia --project=. scripts/parallel_plot.jl
+```
+
+The benchmark launches separate Julia processes with 2, 4 and 8 compute
+threads and one GC thread. The recorded run used Julia 1.10.14 and OpenBLAS
+ILP64. Each comparison runs the same fixed-step workload serially with one
+BLAS thread and with the indicated parallel settings. After warmup the
+script alternates execution order for 11 measured pairs. The [CSV](results/parallel.csv)
+reports medians, interquartile ranges, the ratio of medians and maximum
+absolute differences over all saved states. Times include trajectory
+allocation and exclude model setup, compilation, checks and plotting.
+Each row has its own serial baseline. Compare absolute times for the same
+workload. Very short timings, especially the two-step Lorenz control,
+are noisy. Rerun on the target machine before choosing a thread count.
