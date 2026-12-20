@@ -1,8 +1,21 @@
 # VisDyn.jl
 
 VisDyn.jl is a Julia package for visualizing and analyzing dynamical systems.
-Explore how a parameter changes an orbit, trace nullclines in 2D and 3D,
-and measure recurrence, Lyapunov exponents and attractor dimensions.
+
+## What you can do
+
+- **Simulate trajectories** with fixed-step RK4 or run many initial conditions in [parallel](#when-to-use-cpu-threads).
+- **Plot trajectories and vector fields** in phase space, color paths by time or amplitude, and [animate parameter sweeps](#animate-a-parameter).
+- **Analyze waveforms and fields** with [Fourier spectra, power, energy and spectrograms](#fourier-power-and-energy-spectra).
+- **Trace nullclines and isocontours** at zero or nonzero derivative levels. Overlay [transparent surfaces](#transparent-nullclines-and-interactive-attractors) and export [3D meshes](#3d-nullcline-meshes).
+- **Investigate planar singularities** by [sampling the field around a circle](#trace-a-field-around-a-circle) and computing its winding number to detect enclosed equilibria.
+- **Measure recurrence** and build [Poincaré maps](#nullclines-and-sections) from successive crossings of a chosen plane.
+- **Compare regions visited by different trajectories** using [Gaussian kernels and multivariate distribution tests](#regional-ergodicity-diagnostics).
+- **Analyze stability and chaos** by tracking nearby trajectories and estimating [Lyapunov spectra](#scaling-and-instability) with automatically computed Jacobians.
+- **Estimate attractor dimensions** and compare how [box, correlation, information and Kaplan–Yorke estimates converge](#dimension-convergence-and-the-kaplanyorke-conjecture).
+- **Map escape times** for discrete maps, ODEs and SDEs. Extract [survivor boundaries](#escape-times-and-survivor-sets) using CPU, GPU or hybrid trajectory scans.
+
+## Parameter sweeps at a glance
 
 | Lorenz attractor · ρ = 12 to 36 | Hindmarsh–Rose neuron · I = 1.25 to 3.5 |
 |:---:|:---:|
@@ -27,6 +40,8 @@ To reproduce a figure or table, run the corresponding script.
 ```sh
 julia --project=. --threads=4 scripts/examples.jl
 julia --project=. scripts/biosignals.jl
+julia --project=. scripts/spectra.jl
+julia --project=. --threads=4 scripts/ergodicity.jl
 julia --project=. --threads=4 scripts/animate.jl
 julia --project=. scripts/metrics.jl
 julia --project=. --threads=4 scripts/diagnostics.jl
@@ -399,3 +414,164 @@ objects hold separate polyline paths in 2D or indexed triangles in 3D.
 Pass three ranges for surfaces or pass a previous `nullcline_mesh` directly
 to `plot_isocontour!`. Opacity runs from 0 (invisible) to 1 (opaque).
 See [renderer setup, examples and memory measurements](scripts/renderers/README.md).
+
+## Escape times and survivor sets
+
+![Mandelbrot escape times and boundaries at three iteration counts](results/escape/mandelbrot.png)
+
+Black marks parameters whose orbits stayed inside the closed radius-2 disk
+for 160 iterations starting from zero. The right panel reuses the first
+exit step to draw earlier boundaries without rerunning the map.
+
+```julia
+using VisDyn, StaticArrays
+quadratic(z,k,c) = SVector(z[1]^2-z[2]^2+c[1],2*z[1]*z[2]+c[2])
+s = escape_grid(quadratic,-2.15:.004:.85,-1.2:.004:1.2;
+                initial=SVector(0.,0.),steps=160,radius=2.)
+plot_isocontour!(plotInit(),escape_boundary(s;k=40);opacity=.9)
+```
+
+A **survivor set** contains starting points whose sampled states stayed
+within the chosen radius through a specified horizon. A bounded orbit can
+be unstable. To identify an attractor, one also needs evidence of invariance
+and attraction of nearby states. A finite scan alone cannot prove perpetual
+boundedness. Exiting the ball also does not imply mathematical blow-up.
+
+![Finite-time ODE survivor mesh and planar slices](results/escape/flow.png)
+
+Run `julia --project=. -t8 scripts/escape/demo.jl` for the plots,
+[3D OBJ mesh](results/escape/survivors.obj) and
+[neural SDE survival curves](results/escape/neural_survival.png).
+See the [escape guide](scripts/escape/README.md) for CPU, CUDA and hybrid
+execution, higher-dimensional slices and [timings](results/escape/backends.csv).
+
+## Fourier, power and energy spectra
+
+Run `julia --project=. scripts/spectra.jl` to reproduce the figures and CSVs.
+The package uses [FFTW.jl](https://github.com/JuliaMath/FFTW.jl) for Fourier
+transforms and [DSP.jl](https://docs.juliadsp.org/stable/periodograms/) for
+periodograms and time-frequency analysis.
+
+![Two-channel comparison of intensity, Fourier amplitude, Welch power density and energy density](results/spectra/channels.png)
+
+The first channel contains 10 and 21 Hz tones. The second sweeps from 6 to
+30 Hz. The intensity panel shows the first second. The spectra use all eight
+seconds. See the [complex coefficients and spectra](results/spectra/channels.csv)
+or follow the sweep over time in the [spectrogram](results/spectra/chirp.png).
+
+### Analyze a trajectory
+
+```julia
+using VisDyn
+t,U = simulate(ecg_oscillator,[0.,-1.,0.],(0,10);dt=.002)
+s = signal_spectrum(t[1:end-1],U[3,1:end-1];segment=2500)
+spectrum_plot(s;fmax=30)
+```
+
+The [synthetic ECG](results/spectra/ecg.png) repeats at 1.2 Hz and contains
+harmonics from its narrow peaks. Use a vector for one signal or a matrix
+with one channel per row. Samples must be uniformly spaced. Resample an
+adaptive solution on a uniform grid before using this API. For a record of
+N samples, frequency bins are spaced by fs/N. The example omits the endpoint
+at 10 seconds to keep exactly 5,000 samples. Times in seconds give Hz.
+Convert milliseconds to seconds or use `timeunit="ms", frequnit="kHz"` when
+plotting. These options change labels only.
+
+| Output | Interpretation |
+|---|---|
+| `s.X` | Analyzed samples, optionally centered with `demean=true`. Intensity means squared amplitude here. |
+| `s.coefficients`, `s.amplitude` | Raw complex real-input FFT and one-sided amplitude at `s.freq`. DC and the even-length Nyquist bin are counted once. |
+| `s.psd` | Full-record periodogram. For each channel, summing the bins and multiplying by `s.df` gives mean square. |
+| `s.energy_density` | Full-record PSD times N/fs. Its frequency integral gives signal energy, the sum of squared samples divided by fs. Physical energy in joules would require an appropriate physical model. |
+| `s.spectrogram`, `s.welch` | Hann-windowed power densities and their average at `s.window_freq`. Complete windows only. Longer segments improve frequency resolution at the cost of time localization. |
+
+Use `spectrogram_plot(s;channel=1,fmax=30)` with at least two windows.
+The scale is dB relative to the selected channel's peak power. For data
+with different units, plot the channels separately.
+
+### Transform multiple axes
+
+`field_spectrum(A;spacing=(dx,dt))` transforms both axes of a space–time
+matrix. Supply one spacing per axis for higher-dimensional arrays. Frequencies
+are centered and two-sided. Sum the density over all bins and multiply by
+`frequency_cell` to recover mean square or total signal energy. The
+[traveling-wave example](results/spectra/waves.png) shows two waves moving
+in opposite directions on a ring. Real fields give mirrored peak pairs.
+
+### Separate solver error from sampling error
+
+![Numerical convergence for a 5 Hz oscillator and aliasing of a 21 Hz tone](results/spectra/errors.png)
+
+- **Integration error.** The [step study](results/spectra/step_error.csv)
+  compares RK4 to an exact 5 Hz cosine over two seconds. All runs use the same
+  32 Hz output grid. Increasing the internal rate from 32 to 128 steps per
+  second reduced relative L2 error in the full-record PSD from 0.289 to
+  0.000393. The energy column compares the integral to the exact value of 1.
+- **Sampling error.** The [sampling study](results/spectra/sampling_error.csv)
+  samples an exact 21 Hz sine directly. At 32 samples per second the peak
+  appears at 11 Hz. At 64 samples per second it appears at 21 Hz. Reducing
+  the solver step alone cannot recover frequencies lost at the output grid.
+  Sample above twice the highest frequency of interest and low-pass filter
+  before downsampling signals that contain higher frequencies.
+
+## Regional ergodicity diagnostics
+
+Do trajectories from different starting neighborhoods spend similar fractions of
+time in a region? When they visit, do they occupy the same parts of it?
+
+```julia
+using VisDyn, Random
+rng = Xoshiro(42)
+function sample_lobe(side, rng)
+    starts = [[8side, 8side, 25.] + randn(rng,3) for _ in 1:8]
+    runs = ensemble(lorenz, starts, (0.,160.); dt=.01)
+    [r.U[:,3201:50:end-1] for r in runs]  # discard 32 units, sample every 0.5
+end
+
+A, B = sample_lobe(-1,rng), sample_lobe(1,rng)
+result = occupation_test(A, B; region=u->u[3]>20, bandwidth=1.5,
+                         permutations=999, seed=17)
+result.fractions    # individual visit fractions for each group
+result.statistic    # visit gap, Gaussian MMD, KS-style distance
+result.pvalue       # raw whole-trajectory permutation p-values
+```
+
+![Average occupation densities from left and right starts for Lorenz and a driven double well](results/ergodicity/density.png)
+
+The [example](scripts/ergodicity.jl) uses [KernelDensity.jl](https://github.com/JuliaStats/KernelDensity.jl)
+to average Gaussian density estimates over runs, with a common color scale per row.
+The top row shows the x–y projection of Lorenz states above z = 20. The tests use
+all three coordinates. The bottom row shows position and velocity in a weakly
+driven double well over the full state space. In the [recorded run](results/ergodicity/comparison.csv),
+both Lorenz groups spent about 60% of their time above the threshold. Neither
+distribution test detected a difference. Both tests distinguished the two wells
+(Bonferroni-adjusted p = 0.003 for each, correcting for three comparisons within each system).
+
+### Reading the statistics
+
+- **visit** measures the absolute gap in mean fractions of time inside the region.
+  Each state-by-time matrix must have the same dimensions and sampling schedule.
+  Every trajectory has equal weight. If any trajectory misses the region, only
+  the visitation comparison is available.
+- **mmd** compares the conditional empirical distributions using Gaussian
+  maximum mean discrepancy ([Gretton et al., 2012](https://www.jmlr.org/papers/v13/gretton12a.html)).
+  [Distances.jl](https://github.com/JuliaStats/Distances.jl) computes squared
+  Euclidean distances in blocks. Choose a common coordinate scaling and kernel
+  bandwidth before testing. Cost grows quadratically with retained sample count.
+- **ks** measures the largest gap in probability across orthants at up to
+  `maxanchors=256` randomly chosen pooled observations. Ties go to the lower
+  side. This pooled maximum adapts the [Fasano–Franceschini method](https://journal.r-project.org/articles/RJ-2023-067/).
+  Above three dimensions only the joint lower orthant is checked, which can
+  miss differences in sparse data. Use `maxanchors=typemax(Int)` for all observations.
+
+The null hypothesis is that independent runs are exchangeable between groups
+after burn-in. [Permuting whole runs](https://pubmed.ncbi.nlm.nih.gov/26074200/)
+keeps temporal dependence intact. A single pair of matrices gives distances
+with missing p-values. Splitting a trajectory or repeating an identical deterministic
+start does not create independent replicates. Correct for additional comparisons
+if scanning several regions or time windows.
+
+**These finite-time tests cannot establish ergodicity.** A difference can reflect
+slow mixing, a remaining transient, or distinct basins. Agreement can also occur
+when neither group has sampled another basin. Check longer windows, independent
+starts and smaller integration steps before interpreting the result.

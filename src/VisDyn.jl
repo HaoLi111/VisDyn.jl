@@ -22,6 +22,12 @@ include("dimensions.jl")
 export convergence_rate, kaplan_yorke, spectrum_trace, local_dimensions, dimension_history
 include("diagnostic_plots.jl")
 include("surfaces.jl")
+include("escape.jl")
+include("spectra.jl")
+include("occupation.jl")
+export occupation_test, occupation_history
+export signal_spectrum, field_spectrum, spectrum_plot, spectrogram_plot
+export escape_times, escape_grid, escape_boundary
 export nullcline_mesh, nullcline_band, mesh_plot, write_obj
 export isocontours, plot_isocontour!
 export section_plot, dimension_plot, lyapunov_plot, convergence_plot

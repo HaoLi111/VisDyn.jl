@@ -187,3 +187,100 @@ end
     @test all(m->all(v->v[3]≈m.level,m.vertices),g)
     @test plot_isocontour!(plotInit(),first(g)) !== nothing
 end
+
+@testset "Finite-horizon escape" begin
+    r = escape_times((x,k)->2x,[2.,1.,.5,.25,0.,NaN];radius=1,steps=2)
+    @test r.step == [0,1,2,3,3,0]
+    @test escape_times((x,k)->x,[typemax(Int)];steps=0,radius=3).step == [0]
+    @test r.nonfinite == [false,false,false,false,false,true]
+    @test r.survived == [false,false,false,true,true,false]
+    @test escape_times((x,k)->0.,[2.,0.];steps=0,radius=1).step == [0,1]
+    @test escape_times((x,k)->k==0 ? Inf : x,[1.];radius=2,steps=2).nonfinite[1]
+    @test escape_times((x,k)->-x,[1.];radius=1,steps=3).survived[1]
+    c = escape_times((z,k,p)->z^2+p,[0.,-2.,1.,2.];initial=0.,radius=2,steps=10)
+    @test c.step == [11,11,3,2]
+    u = reshape([.5,.1,1.,0.],2,2)
+    @test escape_times((u,t)->u,u;dt=.1,radius=1.,steps=15).step == [7,1]
+    f(x,t) = -.2x
+    g(x,t) = .7
+    paths = zeros(12,64)
+    a = escape_times(f,paths;steps=20,dt=.05,diffusion=g,seed=22,radius=2,backend=:serial)
+    b = escape_times(f,paths;steps=20,dt=.05,diffusion=g,seed=22,radius=2)
+    @test a.step == b.step
+    @test 0<count(a.survived)<64
+    rgrid = -1.5:.1:1.5
+    disk = escape_grid((u,k)->u,rgrid,rgrid;steps=3,radius=1.)
+    @test size(disk.step)==(31,31)
+    @test length(escape_boundary(disk).paths)==1
+    ball = escape_grid((u,k)->2u,rgrid,rgrid,rgrid;steps=1,radius=1.)
+    @test escape_boundary(ball;k=0).area>escape_boundary(ball).area>0
+    @test_throws ArgumentError escape_boundary(disk;k=4)
+    @test_throws ArgumentError escape_times(f,paths;steps=-1,radius=1.)
+    @test_throws ArgumentError escape_times(f,paths;steps=1,radius=1.,diffusion=g)
+    @test_throws ArgumentError escape_times(f,paths;steps=1,radius=1.,backend=:other)
+end
+
+import DSP, FFTW
+@testset "Fourier, power and energy" begin
+    for n in (127,128)
+        t = (0:n-1)./64
+        x = 3 .+ 2sinpi.(2*7 .* (0:n-1)./n)
+        s = signal_spectrum(t,x;segment=32)
+        @test s.amplitude[1,1] ≈ 3
+        @test s.amplitude[1,8] ≈ 2
+        @test s.coefficients[1,:] ≈ FFTW.rfft(x)
+        @test sum(s.psd)*s.df ≈ sum(abs2,x)/n
+        @test sum(s.energy_density)*s.df ≈ sum(abs2,x)/64
+        @test s.welch[1,:] ≈ DSP.power(DSP.welch_pgram(x,32,16;fs=64,window=DSP.hanning))
+        @test signal_spectrum(t,x;demean=true).amplitude[1,1] < 1e-12
+    end
+    t = (0:255)./128
+    X = permutedims(hcat(sinpi.(20t),cospi.(40t),(-1.).^(0:255)))
+    s = signal_spectrum(t,X;segment=64)
+    @test size(s.spectrogram)==(3,33,7)
+    @test [s.freq[argmax(y)] for y in eachrow(s.psd)] ≈ [10.,20.,64.]
+    @test s.amplitude[3,end] ≈ 1
+    @test s.centers[1] ≈ .25
+    @test spectrum_plot(s) !== nothing
+    @test spectrogram_plot(s;channel=2) !== nothing
+    @test_throws ArgumentError signal_spectrum([0.,1.,3.,4.],ones(4))
+    @test_throws DimensionMismatch signal_spectrum(t,ones(5))
+    @test_throws ArgumentError signal_spectrum(t,X;segment=64,overlap=64)
+    @test_throws ArgumentError signal_spectrum(t,fill(NaN,256))
+    A = reshape(sin.(1:120),4,5,6)
+    f = field_spectrum(A;spacing=(.2,.5,.1))
+    @test size(f.psd)==size(A)
+    @test sum(f.psd)*f.frequency_cell ≈ sum(abs2,A)/length(A)
+    @test sum(f.energy_density)*f.frequency_cell ≈ .01sum(abs2,A)
+    @test_throws ArgumentError field_spectrum(A;spacing=(1.,2.))
+end
+
+@testset "Regional occupation distributions" begin
+    X = [-1. 1.; -1. 1.]
+    Y = [-1. 1.; 1. -1.]
+    same = occupation_test(X,X;bandwidth=1)
+    @test same.statistic == (visit=0.,mmd=0.,ks=0.)
+    @test all(ismissing,same.pvalue)
+    # Same marginals, opposite dependence. The two joint laws differ.
+    opts = (bandwidth=1.,permutations=199,seed=32)
+    joint = occupation_test(fill(X,8),fill(Y,8);opts...)
+    @test joint.statistic.ks == .5
+    @test joint.statistic.mmd ≈ 1-exp(-2)
+    @test 0 < joint.pvalue.ks < .05
+    @test joint.pvalue.ks == joint.pvalue.mmd
+    @test joint.pvalue.visit == 1
+    @test occupation_test(fill(X,8),fill(Y,8);opts...).pvalue == joint.pvalue
+    r = occupation_test(X,abs.(X);region=u->u[1]>0,opts...)
+    @test r.statistic == (visit=.5,mmd=0.,ks=0.)
+    missed = occupation_test(fill(X,8),fill(-abs.(X),8);region=u->u[1]>0,opts...)
+    @test ismissing(missed.statistic.ks) && ismissing(missed.pvalue.mmd)
+    @test missed.pvalue.visit < .05
+    for d in (1,3,6)
+        s = occupation_test(zeros(d,3),ones(d,3);opts...)
+        @test s.statistic.ks == 1
+        @test s.statistic.mmd ≈ sqrt(2-2exp(-d/2))
+    end
+    @test_throws ArgumentError occupation_test(X,Y;bandwidth=0)
+    @test_throws DimensionMismatch occupation_test(X,zeros(2,1);opts...)
+    @test_throws ArgumentError occupation_test(X,Y.*NaN;opts...)
+end
