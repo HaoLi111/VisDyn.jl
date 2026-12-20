@@ -1,24 +1,30 @@
 import Meshing, Contour
 using LinearAlgebra: cross
 
-function derivative_grid(f,grid,component,t)
+function scalar_grid(V,grid)
     d = length(grid)
     d in (2,3) && all(r -> r isa AbstractRange && length(r)>=2 && isfinite(first(r)) &&
              isfinite(last(r)) && step(r)>0,grid) ||
         throw(ArgumentError("supply two or three increasing uniform ranges"))
-    component in 1:d || throw(ArgumentError("invalid derivative component"))
     A = Array{Float64}(undef,map(length,grid))
     for I in CartesianIndices(A)
-        du = f(Float64[grid[j][I[j]] for j in 1:d],t)
-        length(du)==d || throw(DimensionMismatch("field and grid dimensions differ"))
-        A[I] = du[component]
-        isfinite(A[I]) || throw(DomainError(A[I],"nonfinite derivative at $I"))
+        A[I] = V(Float64[grid[j][I[j]] for j in 1:d])
+        isfinite(A[I]) || throw(DomainError(A[I],"nonfinite scalar field at $I"))
     end
     A
 end
 
+function derivative_grid(f,grid,component,t)
+    component in 1:length(grid) || throw(ArgumentError("invalid derivative component"))
+    scalar_grid(grid) do u
+        du = f(u,t)
+        length(du)==length(grid) || throw(DimensionMismatch("field and grid dimensions differ"))
+        du[component]
+    end
+end
+
 function extract_surface(A,grid,component,level,method)
-    isfinite(level) || throw(ArgumentError("expected a finite derivative level"))
+    isfinite(level) || throw(ArgumentError("expected a finite level"))
     iso = Float64(level)
     algorithm = if method === :cubes
         Meshing.MarchingCubes(;iso,reduceverts=true)
@@ -106,7 +112,10 @@ Sample one signed derivative once. Return one geometry per level, with separate
 2D polylines in paths or indexed 3D triangles in vertices and faces.
 """
 function isocontours(f,grid...;component::Int=1,levels=(0.,),t=0.,method=:cubes)
-    A = derivative_grid(f,grid,component,t)
+    level_geometry(derivative_grid(f,grid,component,t),grid,component,levels,method)
+end
+
+function level_geometry(A,grid,component,levels,method)
     bounds = map(extrema,grid)
     map(collect(levels)) do value
         level = Float64(value)

@@ -304,3 +304,39 @@ end
         @test_throws ArgumentError occupation_history(A,B,windows;opts...)
     end
 end
+
+@testset "Bifurcation scans and Hopf cycles" begin
+    ps = [2.8,3.2,3.5]
+    starts = [.13,.41]
+    s = bifurcation_scan(logistic_map,ps,starts;keep=16)
+    @test size(s.samples) == (16,2,3)
+    @test s.samples == bifurcation_scan(logistic_map,ps,starts;keep=16,threaded=true).samples
+    @test all(x->x≈1-1/2.8,s.samples[:,:,1])
+    for (i,k) in enumerate((1,2,4)), j in eachindex(starts)
+        @test length(unique(round.(s.samples[:,j,i];digits=8))) == k
+    end
+    @test bifurcation_scan(+,1:2,[0.];burnin=1,keep=2).samples[:,1,2] == [4.,6.]
+    @test_throws ArgumentError bifurcation_scan(logistic_map,ps,starts;keep=0)
+    @test_throws DomainError bifurcation_scan((x,r)->Inf,ps,starts)
+    @test_throws ArgumentError bifurcation_plot(s)
+    @test bifurcation_plot(bifurcation_scan(logistic_map,2.8:.1:3.2,starts)) !== nothing
+    rows = feigenbaum_sequence(11)
+    @test ismissing(rows[2].ratio)
+    @test rows[end].ratio ≈ 4.669201609 atol=1e-4
+    for row in rows
+        x = .5
+        for k in 1:row.period
+            x = logistic_map(x,row.parameter)
+            k==row.period÷2 && @test abs(x-.5)>1e-6
+        end
+        @test x ≈ .5 atol=1e-9
+    end
+    @test hopf([0.,0.],0.;μ=.4) == [0.,0.]
+    for μ in (-.5,0.,.5)
+        run = simulate((u,t)->hopf(u,t;μ),[1.,0.],(0.,20.);dt=.01)
+        radius = hypot(run.U[:,end]...)
+        @test radius ≈ (μ==0 ? 1/sqrt(41) : sqrt(max(0.,μ))) atol=5e-5
+    end
+    @test hopf_plot() !== nothing
+    @test_throws ArgumentError hopf_plot([1.,2.])
+end

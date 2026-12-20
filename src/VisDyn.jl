@@ -16,12 +16,16 @@ export rhythmic_joint, bistable_motion
 include("colorMap.jl")
 include("plotGradient.jl")
 include("animation.jl")
+include("bifurcations.jl")
+export logistic_map, bifurcation_scan, bifurcation_plot, feigenbaum_sequence, hopf, hopf_plot
 export animate_sweep
 include("diagnostics.jl")
 include("dimensions.jl")
 export convergence_rate, kaplan_yorke, spectrum_trace, local_dimensions, dimension_history
 include("diagnostic_plots.jl")
 include("surfaces.jl")
+include("stability.jl")
+export lyapunov_trace, lyapunov_levels, stability_plot
 include("escape.jl")
 include("spectra.jl")
 include("occupation.jl")
