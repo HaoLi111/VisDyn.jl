@@ -1,0 +1,7 @@
+backend,grid_refinement,wall_s,peak_rss_mib,sampled_gpu_mib,output_bytes
+opengl,1,7.19,978.76,12,222870
+gr,1,8.2,797.66,,408209
+plotly,1,7.0,772.62,,5068994
+opengl,2,7.87,990.84,12,222809
+gr,2,9.01,849.6,,431828
+plotly,2,7.2,843.32,,8935020

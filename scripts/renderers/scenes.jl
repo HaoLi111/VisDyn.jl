@@ -1,5 +1,7 @@
 using VisDyn
-const out = mkpath(joinpath(@__DIR__,"..","..","results","renderers"))
+const out = mkpath(get(ENV,"VISDYN_OUTPUT",joinpath(@__DIR__,"..","..","results","renderers")))
+const refinement = parse(Int,get(ENV,"VISDYN_REFINEMENT","1"))
+refinement > 0 || error("expected positive refinement")
 const lavender = "#eee7ff"
 const hues = ("#55caca","#ab8cff","#ff995e")
 const magma = ("#51127c","#982d80","#de4968","#fe9f6d","#fcfdbf")
@@ -16,6 +18,7 @@ function scene(d)
         levels = ((0.,),(0.,-30.,30.),(0.,))
         title = "Lorenz"
     end
+    grid = map(r->range(first(r),last(r),length=1+refinement*(length(r)-1)),grid)
     layers = mapreduce(vcat,1:d) do i
         map(isocontours(f,grid...;component=i,levels=levels[i])) do g
             name = "d$("xyz"[i])/dt = $(isinteger(g.level) ? Int(g.level) : g.level)"

@@ -33,13 +33,13 @@ function chart(s)
     colors = (;color=collect(s.t),colorscale=scale,showscale=true,
               colorbar=(;title="time",thickness=12,len=.55,y=.31))
     x,y = eachrow(s.U)
-    orbit = s.d==2 ? (;type="scatter",mode="markers",marker=(;colors...,size=4)) :
+    orbit = s.d==2 ? (;type="scatter",mode="lines+markers",line=(color="#ac599a",width=1),marker=(;colors...,size=4)) :
                     (;type="scatter3d",z=s.U[3,:],mode="lines",line=(;colors...,width=4))
     push!(traces,(;orbit...,x,y,name="Orbit"))
     axis(i) = (;title=string("xyz"[i]),range=s.bounds[i],gridcolor="#4d4758",
                 zerolinecolor="#746d80",showbackground=false)
     axes = s.d==2 ? (;xaxis=axis(1),yaxis=axis(2)) :
-           (;scene=(;xaxis=axis(1),yaxis=axis(2),zaxis=axis(3),bgcolor="black"))
+           (;scene=(;camera=(eye=(x=1.35,y=-1.65,z=.85),),xaxis=axis(1),yaxis=axis(2),zaxis=axis(3),bgcolor="black"))
     layout = (;axes...,paper_bgcolor="black",plot_bgcolor="black",font=(;color=lavender),
               margin=(l=55,t=15,b=48,r=10),legend=(;x=1.02,y=1),uirevision="fixed")
     (;traces,layout)

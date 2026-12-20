@@ -1,16 +1,30 @@
 # VisDyn.jl
 
-Explore planar vector fields, integrate trajectories and compare dynamical systems in Julia.
+VisDyn.jl is a Julia package for visualizing and analyzing dynamical systems.
+Explore how a parameter changes an orbit, trace nullclines in 2D and 3D,
+and measure recurrence, Lyapunov exponents and attractor dimensions.
 
-![Lorenz parameter sweep](results/lorenz.gif)
+| Lorenz attractor · ρ = 12 to 36 | Hindmarsh–Rose neuron · I = 1.25 to 3.5 |
+|:---:|:---:|
+| ![Lorenz trajectories as the parameter ρ increases](results/lorenz.gif) | ![Neuronal firing patterns as the input current increases](results/hindmarsh.gif) |
+
+Each frame starts from the same initial state with a new parameter value.
+Purple marks the start of each trajectory and yellow marks the end.
+
+[Browse the gallery](#gallery-and-measurements) · [Animate a parameter](#animate-a-parameter) · [Explore interactive nullclines](#transparent-nullclines-and-interactive-attractors)
 
 ## Run from this repository
 
-Use Julia 1.10 or later. Project.toml defines the package and Manifest.toml records the environment used to generate the results. Run these commands from the repository root.
+Use Julia 1.10 or later. From the repository root, install the dependencies and run the tests.
 
 ```sh
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 julia --project=. --threads=4 scripts/test.jl
+```
+
+To reproduce a figure or table, run the corresponding script.
+
+```sh
 julia --project=. --threads=4 scripts/examples.jl
 julia --project=. scripts/biosignals.jl
 julia --project=. --threads=4 scripts/animate.jl
@@ -72,7 +86,7 @@ Threaded callbacks should avoid shared mutable state. The
 
 | System | Figure | Parameter sweep | What to look for |
 |---|---|---|---|
-| Lorenz | <img src="results/lorenz.png" width="300" alt="Lorenz"> | <img src="results/lorenz.gif" width="300" alt="Lorenz sweep over ρ"> | ρ from 12 to 36. Below about ρ = 24 orbits spiral into a fixed point after a transient. Above it they keep switching between both lobes. Magma colors track elapsed simulation time. [Frame table](results/lorenz_sweep.csv). |
+| Lorenz | <img src="results/lorenz.png" width="300" alt="Lorenz"> | <img src="results/lorenz.gif" width="300" alt="Lorenz sweep over ρ"> | As ρ increases, watch the orbit shift from spiraling toward one fixed point to switching between two lobes. [Frame table](results/lorenz_sweep.csv). |
 | Rössler | <img src="results/rossler.png" width="300" alt="Rössler"> | <img src="results/rossler.gif" width="300" alt="Rössler sweep over c"> | c from 2.5 to 6.5 with a = b = 0.2. A single loop doubles its period and becomes the spiral and fold of the [Rössler flow](https://mathworld.wolfram.com/RoesslerAttractor.html). Try `simulate(rossler,[5.,0.,0.],(0,180);dt=.01)` for the default c = 5.7. [Frame table](results/rossler_sweep.csv). |
 | Chua circuit | <img src="results/chua.png" width="300" alt="Chua circuit"> | <img src="results/chua.gif" width="300" alt="Chua sweep over α"> | α from 9 to 15.6. A stable focus gives way to a limit cycle, a single scroll and finally the double scroll across both lobes. [Frame table](results/chua_sweep.csv). |
 | Hindmarsh–Rose | <img src="results/hindmarsh.png" width="300" alt="Hindmarsh–Rose"> | <img src="results/hindmarsh.gif" width="300" alt="Hindmarsh–Rose sweep over I"> | Input current I from 1.25 to 3.5. Rest gives way to fast spikes and slow recovery with [bursting parameters](https://repository.essex.ac.uk/28016/1/Thesis-BDNs%202020.pdf#page=102). [Frame table](results/hindmarsh_sweep.csv). |
@@ -116,8 +130,10 @@ state matrix and a fixed time for a snapshot of a nonautonomous field.
 `scan.hits[i,:]` tests one component and `scan.equilibria` indexes columns
 passing every test. Refine the grid and tolerances before interpreting candidates.
 
-The [section plot](results/section.png) overlays upward crossings of z = 27
-on a short trajectory excerpt and plots x at consecutive visits. Colors run
+![Lorenz orbit crossing the plane z = 27 and a return map of consecutive x coordinates](results/section.png)
+
+The left panel overlays upward crossings of z = 27
+on a short trajectory excerpt. The right panel pairs each crossing’s x coordinate with the next one. Colors run
 from early purple to late yellow. For a tilted plane, pass its normal and
 offset in the equation **normal ⋅ u = offset**. Use direction = -1 for
 downward crossings. The [crossing table](results/crossings.csv) stores ambient
@@ -350,3 +366,36 @@ another warning that sampling and scale choice affect the estimates.
 Vary the radius range, observation time and temporal exclusion before drawing
 conclusions. A small gap or a persistent discrepancy in these plots alone
 cannot establish or refute the conjecture.
+
+## Transparent nullclines and interactive attractors
+
+Download [the standalone Plotly page](results/renderers/nullclines.html) and
+open it in a WebGL-capable browser. Rotate the Lorenz view, click the legend
+to hide a surface, or use either opacity slider to reveal the orbit.
+The 2D FitzHugh–Nagumo example shows where voltage and recovery reverse
+direction. In 3D, the zero surfaces mark where each Lorenz coordinate changes
+from increasing to decreasing or vice versa at a transverse crossing.
+The fainter nonzero levels show nearby derivative values.
+
+![Lorenz trajectory and transparent derivative surfaces](results/renderers/gr_3d.png)
+
+```julia
+using VisDyn
+p = plotInit()
+for i in 1:2
+    levels = i == 1 ? (-.4,0.,.4) : (-.06,0.,.06)
+    for g in isocontours(fitzhugh_nagumo,-2.5:.025:2.5,-1:.025:2;
+                        component=i,levels)
+        plot_isocontour!(p,g;color=i==1 ? :turquoise : :plum,
+                         opacity=g.level==0 ? .9 : .3)
+    end
+end
+t,U = simulate(fitzhugh_nagumo,[-1.,0.],(0,80);dt=.04)
+plotTrajectory!(p,eachrow(U)...;t)
+```
+
+Each call samples the selected derivative once for all levels. The returned
+objects hold separate polyline paths in 2D or indexed triangles in 3D.
+Pass three ranges for surfaces or pass a previous `nullcline_mesh` directly
+to `plot_isocontour!`. Opacity runs from 0 (invisible) to 1 (opaque).
+See [renderer setup, examples and memory measurements](scripts/renderers/README.md).
