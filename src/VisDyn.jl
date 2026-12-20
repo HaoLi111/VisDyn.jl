@@ -6,13 +6,22 @@ export cMap, cMap_def, cNormalize, qcMap_def, plotInit
 export plotTrace!, plotScatter!, plotTrajectory!, plotVF!, plotNullCline!, plotGradient!
 export plotValongCycle!, circularCycle, circle_scan, winding_number, winding_plot
 export disk_check, recurrence_times, section_returns
-export simulate, simulate_disk, ensemble, lorenz, chua, hindmarsh_rose, hopfield_ring
+export simulate, simulate_disk, ensemble, lorenz, rossler, chua, hindmarsh_rose, hopfield_ring
 
 include("analysis.jl")
 include("simulation.jl")
+include("biological.jl")
+export fitzhugh_nagumo, hodgkin_huxley, wilson_cowan, ecg_oscillator
+export rhythmic_joint, bistable_motion
 include("colorMap.jl")
 include("plotGradient.jl")
 include("animation.jl")
 export animate_sweep
+include("diagnostics.jl")
+include("diagnostic_plots.jl")
+include("surfaces.jl")
+export nullcline_mesh, nullcline_band, mesh_plot, write_obj
+export section_plot, dimension_plot, lyapunov_plot
+export nullcline_scan, poincare_map, dimension_estimates, lyapunov_spectrum, divergence_trace
 
 end

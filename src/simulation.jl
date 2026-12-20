@@ -1,3 +1,11 @@
+function rk4_step(f,u,t,h,tnext)
+    k1 = f(u,t)
+    k2 = f(u+h/2*k1,t+h/2)
+    k3 = f(u+h/2*k2,t+h/2)
+    k4 = f(u+h*k3,tnext)
+    u+(h/6)*(k1+2*k2+2*k3+k4)
+end
+
 """
     simulate(f, u0, (start, stop); dt)
 
@@ -14,11 +22,7 @@ function simulate(f,u0,span;dt)
     U[:,1] = u0
     for i in 1:n
         u = U[:,i]
-        k1 = f(u,t[i])
-        k2 = f(u+h/2*k1,t[i]+h/2)
-        k3 = f(u+h/2*k2,t[i]+h/2)
-        k4 = f(u+h*k3,t[i+1])
-        U[:,i+1] = u+(h/6)*(k1+2*k2+2*k3+k4)
+        U[:,i+1] = rk4_step(f,u,t[i],h,t[i+1])
         all(isfinite,view(U,:,i+1)) || error("nonfinite state at step $i")
     end
     (;t,U)
@@ -36,6 +40,12 @@ end
 function lorenz(u,t; σ=10.,ρ=28.,β=8/3)
     x,y,z = u
     [σ*(y-x), x*(ρ-z)-y, x*y-β*z]
+end
+
+"Rössler flow with adjustable spiral and folding parameters a, b and c."
+function rossler(u,t; a=0.2,b=0.2,c=5.7)
+    x,y,z = u
+    [-y-z, x+a*y, b+z*(x-c)]
 end
 
 function chua(u,t; α=15.6,β=28.,m0=-1.143,m1=-0.714)

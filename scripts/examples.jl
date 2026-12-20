@@ -70,6 +70,7 @@ end
 
 disk_demo()
 attractor(lorenz,[1.,1.,1.],40,.005,"Lorenz attractor","lorenz")
+attractor(rossler,[5.,0.,0.],180,.01,"Rössler attractor","rossler")
 attractor(chua,[.1,0.,0.],150,.01,"Chua circuit","chua")
 attractor(hindmarsh_rose,[-1.3,-7.,3.],800,.04,"Hindmarsh–Rose neuron","hindmarsh")
 signals()

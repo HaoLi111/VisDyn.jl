@@ -1,0 +1,101 @@
+import Meshing
+using LinearAlgebra: cross
+
+function derivative_grid(f,grid,component,t)
+    all(r -> r isa AbstractRange && length(r)>=2 && isfinite(first(r)) &&
+             isfinite(last(r)) && step(r)>0,grid) ||
+        throw(ArgumentError("supply three increasing uniform ranges"))
+    component in 1:3 || throw(ArgumentError("select component 1, 2 or 3"))
+    x,y,z = grid
+    A = Array{Float64}(undef,length(x),length(y),length(z))
+    for I in CartesianIndices(A)
+        i,j,k = Tuple(I)
+        du = f(Float64[x[i],y[j],z[k]],t)
+        length(du)==3 || throw(DimensionMismatch("expected a 3D field"))
+        A[I] = du[component]
+        isfinite(A[I]) || throw(DomainError(A[I],"nonfinite derivative at $I"))
+    end
+    A
+end
+
+function extract_surface(A,grid,component,level,method)
+    isfinite(level) || throw(ArgumentError("expected a finite derivative level"))
+    iso = Float64(level)
+    algorithm = if method === :cubes
+        Meshing.MarchingCubes(;iso,reduceverts=true)
+    elseif method === :tetrahedra
+        Meshing.MarchingTetrahedra(;iso,eps=0.)
+    else
+        throw(ArgumentError("use :cubes or :tetrahedra"))
+    end
+    lo,hi = extrema(A)
+    lo==hi==iso && throw(ArgumentError("entire sampled domain is at the requested level"))
+    points,triangles = Meshing.isosurface(A,algorithm,grid...)
+
+    # A grid corner exactly on the level can occur on several distinct edges.
+    vertices = NTuple{3,Float64}[]
+    faces = NTuple{3,Int}[]
+    ids = Dict{NTuple{3,Float64},Int}()
+    area = 0.
+    for face in triangles
+        a,b,c = map(i->points[i],face)
+        Δ = norm(cross(collect(b .- a),collect(c .- a)))/2
+        iszero(Δ) && continue
+        area += Δ
+        indices = map((a,b,c)) do p
+            get!(ids,p) do
+                push!(vertices,p)
+                length(vertices)
+            end
+        end
+        push!(faces,indices)
+    end
+    (;vertices,faces,area,component,level=iso,method,bounds=map(extrema,grid))
+end
+
+"""
+    nullcline_mesh(f,x,y,z; component=1,level=0.,method=:cubes,t=0.)
+
+Triangulate f(u,t)[component] = level on increasing uniform ranges.
+Return physical vertices, one-based triangular faces and total triangle area.
+An unresolved or absent crossing produces an empty mesh.
+"""
+function nullcline_mesh(f,x,y,z;component::Int=1,level=0.,method=:cubes,t=0.)
+    grid = (x,y,z)
+    A = derivative_grid(f,grid,component,t)
+    extract_surface(A,grid,component,level,method)
+end
+
+"Extract both signed boundaries of |fᵢ| ≤ atol from a single sampling pass."
+function nullcline_band(f,x,y,z;atol,component::Int=1,method=:cubes,t=0.)
+    isfinite(atol) && atol>0 || throw(ArgumentError("expected a positive finite tolerance"))
+    grid = (x,y,z)
+    A = derivative_grid(f,grid,component,t)
+    surface(level) = extract_surface(A,grid,component,level,method)
+    (;lower=surface(-atol),upper=surface(atol))
+end
+
+"Write vertices and one-based triangles to a Wavefront OBJ file."
+function write_obj(path,mesh)
+    open(path,"w") do io
+        for (key,rows) in (("v",mesh.vertices),("f",mesh.faces))
+            for (a,b,c) in rows
+                println(io,key," ",a," ",b," ",c)
+            end
+        end
+    end
+    path
+end
+
+"Render extracted triangles colored by centroid height in the original box."
+function mesh_plot(mesh;title="Component $(mesh.component) = $(mesh.level)",camera=(38,28))
+    x,y,z = mesh.bounds
+    p = plotInit(;title,camera,xlims=x,ylims=y,zlims=z,xlabel="x",ylabel="y",zlabel="z")
+    isempty(mesh.faces) && throw(ArgumentError("no triangles to render"))
+    X,Y,Z = eachrow(stack(mesh.vertices))
+    heights = [sum(Z[i] for i in face)/3 for face in mesh.faces]
+    gradient = palette_vis()
+    colors = [gradient[clamp((h-z[1])/(z[2]-z[1]),0.,1.)] for h in heights]
+    plot!(p,X,Y,Z;seriestype=:mesh3d,connections=mesh.faces,fillcolor=colors,
+          linewidth=0,linecolor=:black,colorbar=false)
+end

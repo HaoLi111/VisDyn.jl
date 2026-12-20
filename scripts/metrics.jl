@@ -20,7 +20,14 @@ open(joinpath(out,"metrics.csv"),"w") do io
     benchmark(io,"rotation",(u,t)->[-u[2],u[1]],[1.,0.];
               exact=t->permutedims(hcat(cos.(t),sin.(t))))
     benchmark(io,"lorenz",lorenz,ones(3))
+    benchmark(io,"rossler",rossler,[5.,0.,0.])
     benchmark(io,"chua",chua,[.1,0.,0.])
     benchmark(io,"hindmarsh",hindmarsh_rose,[-1.3,-7.,3.])
+    benchmark(io,"fitzhugh_nagumo",fitzhugh_nagumo,[-1.,0.])
+    benchmark(io,"hodgkin_huxley",hodgkin_huxley,[-65.,.053,.596,.318])
+    benchmark(io,"wilson_cowan",wilson_cowan,[.2,.1])
+    benchmark(io,"ecg_oscillator",ecg_oscillator,[0.,-1.,0.])
+    benchmark(io,"rhythmic_joint",rhythmic_joint,[.05,0.])
+    benchmark(io,"bistable_motion",bistable_motion,[.1,0.])
     benchmark(io,"hopfield",hopfield_ring(32),cospi.((1:32)./16))
 end

@@ -12,8 +12,11 @@ Use Julia 1.10 or later. Project.toml defines the package and Manifest.toml reco
 julia --project=. -e 'using Pkg; Pkg.instantiate()'
 julia --project=. --threads=4 scripts/test.jl
 julia --project=. --threads=4 scripts/examples.jl
+julia --project=. scripts/biosignals.jl
 julia --project=. --threads=4 scripts/animate.jl
 julia --project=. scripts/metrics.jl
+julia --project=. --threads=4 scripts/diagnostics.jl
+julia --project=. scripts/surfaces.jl
 ```
 
 The scripts run headlessly and replace their outputs under [results](results/).
@@ -92,6 +95,7 @@ Threaded callbacks should avoid shared mutable state. The
 | Example | What to look for |
 |---|---|
 | [Lorenz](results/lorenz.png) and [Chua circuit](results/chua.png) | Magma colors track elapsed simulation time across both lobes. |
+| [Rössler attractor](results/rossler.png) | Spiral and fold of the [Rössler flow](https://mathworld.wolfram.com/RoesslerAttractor.html). Try `simulate(rossler,[5.,0.,0.],(0,180);dt=.01)` with defaults a = b = 0.2 and c = 5.7. |
 | [Hindmarsh–Rose](results/hindmarsh.png) | Fast spikes and slow recovery with [bursting parameters](https://repository.essex.ac.uk/28016/1/Thesis-BDNs%202020.pdf#page=102). |
 | [Cardiovascular and neural signals](results/signals.png) | A two-element Windkessel driven by pulses, a Gaussian ECG template and an amplitude-modulated synthetic EEG. Colors encode amplitude. These are illustrative signals in arbitrary units. |
 | [Hopfield ring](results/hopfield.png) | Four initial phases simulated on CPU threads. Symmetric cosine weights and tanh activation approximate a continuous ring attractor on 64 discrete neurons. |
@@ -108,3 +112,148 @@ Error is the largest absolute component difference across all matching sample
 times. Rotation uses the analytic solution. Other systems use RK4 with step
 1/4096 as a numerical reference. Timings depend on the machine, and short-run
 agreement does not imply long-run accuracy for chaotic trajectories.
+
+## Higher-dimensional diagnostics
+
+Run [scripts/diagnostics.jl](scripts/diagnostics.jl) to regenerate the panels
+and [summary CSV](results/diagnostics.csv). Sample matrices have one state per column.
+
+### Nullclines and sections
+
+```julia
+using VisDyn
+t,U = simulate(lorenz,ones(3),(0,400);dt=.005)
+scan = nullcline_scan(lorenz,U;atol=[.1,.1,.2])
+s = poincare_map(t,U,[0,0,1],27;direction=1)
+section_plot(U[:,1:8000],s;axis=1,stride=3)
+```
+
+[Nullcline slices](results/nullclines.png) show log₁₀(1 + |fᵢ|) on a grid
+at z = 25. White samples satisfy the chosen component tolerance. Supply any
+state matrix and a fixed time for a snapshot of a nonautonomous field.
+`scan.hits[i,:]` tests one component and `scan.equilibria` indexes columns
+passing every test. Refine the grid and tolerances before interpreting candidates.
+
+The [section plot](results/section.png) overlays upward crossings of z = 27
+on a short trajectory excerpt and plots x at consecutive visits. Colors run
+from early purple to late yellow. For a tilted plane, pass its normal and
+offset in the equation **normal ⋅ u = offset**. Use direction = -1 for
+downward crossings. The [crossing table](results/crossings.csv) stores ambient
+coordinates. The columns of `s.from` and `s.to` are paired visits in an
+orthonormal basis of the plane. The map works in arbitrary dimensions.
+Interpolation assumes transverse crossings resolved by the sampling interval.
+
+### Scaling and instability
+
+```julia
+d = dimension_estimates(s.coords,exp2.(range(-2.5,1,length=16));w=2)
+dimension_plot(d)
+trace = divergence_trace(lorenz,ones(3),(0,200);dt=.005,every=20)
+λ = lyapunov_spectrum(lorenz,ones(3);steps=1500)
+lyapunov_plot(trace,λ)
+```
+
+The [dimension fits](results/dimensions.png) use
+[FractalDimensions.jl](https://github.com/JuliaDynamics/FractalDimensions.jl).
+The Grassberger–Procaccia estimate fits log correlation sum against log radius,
+excluding neighbors up to w sample indices apart. Box counting fits log occupied
+boxes against log inverse box width, using order-zero Rényi entropy. Both
+regressions use all supplied scales. Inspect the [scale table](results/scales.csv)
+and repeat with different ranges and sample sizes to check sensitivity.
+The example estimates the section's dimensions. For the flow, pass a suitably
+subsampled trajectory instead. Pair counting takes quadratic time.
+
+The [Lyapunov panels](results/lyapunov.png) show raw separation, a running
+estimate from periodic rescaling and the tangent-space spectrum. The
+[divergence CSV](results/divergence.csv) samples both traces at each restart.
+Raw distances can saturate. The rescaled estimate targets the leading rate
+when the perturbation has a component in the fastest growing direction.
+Change δ, direction, restart frequency and integration duration to check convergence.
+
+[ChaosTools.jl](https://juliadynamics.github.io/ChaosTools.jl/stable/lyapunovs/)
+uses QR orthogonalization with automatic differentiation of the field.
+Pass `k=2` for only two leading rates in a larger system. The default retains
+all exponents, including small and negative ones. The dashed horizontal line
+on the running estimate is the first QR rate. The two methods use different
+solvers and finite observation windows. Near-zero estimates need longer
+runs before interpreting their sign.
+
+Use an autonomous, differentiable field for the QR wrapper. Its default
+maximum solver step is one tenth of the QR interval, since the adaptive
+error norm tracks the base state and can miss tangent growth near equilibrium.
+For a stiff tangent system, reduce the interval and check convergence.
+The partial calculation starts with the first k coordinate directions.
+If those span an invariant subspace missing the fastest mode, use the full
+spectrum and inspect all entries.
+
+## Bioelectric signals and biomechanics
+
+Run `julia --project=. scripts/biosignals.jl` to generate six paired figures.
+The left panel maps color to signal amplitude and the right maps color to time.
+Each CSV includes the time coordinate and all state variables.
+
+| Function | Example | Outputs |
+|---|---|---|
+| `fitzhugh_nagumo` | [Voltage and recovery](https://www.scholarpedia.org/article/FitzHugh-Nagumo) alternate between slow recovery and rapid excitation. | [Figure](results/fitzhugh_nagumo.png) · [CSV](results/fitzhugh_nagumo.csv) |
+| `hodgkin_huxley` | [Ion-channel dynamics](https://neuronaldynamics.epfl.ch/online/Ch2.S2.html) under constant current. The phase plot pairs membrane voltage with potassium activation n. | [Figure](results/hodgkin_huxley.png) · [CSV](results/hodgkin_huxley.csv) |
+| `wilson_cowan` | A simplified [excitatory–inhibitory population model](https://pmc.ncbi.nlm.nih.gov/articles/PMC4733815/) with normalized firing rates. | [Figure](results/wilson_cowan.png) · [CSV](results/wilson_cowan.csv) |
+| `ecg_oscillator` | A constant-rate oscillator inspired by [ECGSYN](https://physionet.org/content/ecgsyn/1.0.0/). Five periodic peaks define the PQRST waveform. Start off the phase origin, for example at [0, −1, 0]. | [Figure](results/ecg_oscillator.png) · [CSV](results/ecg_oscillator.csv) |
+| `rhythmic_joint` | A self-excited joint approaches a limit cycle through amplitude-dependent damping and cubic stiffness. | [Figure](results/rhythmic_joint.png) · [CSV](results/rhythmic_joint.csv) |
+| `bistable_motion` | A driven Duffing oscillator switches between two preferred positions. The portrait projects out the forcing phase. | [Figure](results/bistable_motion.png) · [CSV](results/bistable_motion.csv) |
+
+The mechanical examples are simplified oscillators inspired by [rhythmic movement modeling](https://pmc.ncbi.nlm.nih.gov/articles/PMC9405407/).
+All six simulations are illustrative. The time unit varies by model, so compare
+benchmark errors within each model. For an example stimulus, apply a current
+pulse and plot the resulting action potential.
+
+```julia
+using VisDyn
+stimulus(u,t) = hodgkin_huxley(u,t; I=5 <= t < 7 ? 15.0 : 0.0)
+t,U = simulate(stimulus,[-65.,.053,.596,.318],(0,30);dt=.01)
+plotTrajectory!(plotInit(),U[1,:];t,xlab="ms",ylab="voltage (mV)")
+```
+
+## 3D nullcline meshes
+
+![Lorenz derivative zero surfaces](results/surfaces.png)
+
+Each panel is a triangle mesh of one signed component of the Lorenz field.
+Color shows the height z of each triangle's centroid. The three zero surfaces
+meet at equilibria. Download [dx/dt](results/lorenz_nullcline_1.obj),
+[dy/dt](results/lorenz_nullcline_2.obj) or [dz/dt](results/lorenz_nullcline_3.obj)
+as Wavefront OBJ geometry.
+
+```julia
+using VisDyn
+grid = (-20:1.:20, -28:1.:28, 0:1.:50)
+m = nullcline_mesh(lorenz,grid...;component=2)
+m.area, length(m.vertices), length(m.faces)
+m.vertices[collect(first(m.faces))]  # three corners of the first triangle
+write_obj("dy.obj",m)
+mesh_plot(m)
+
+band = nullcline_band(lorenz,grid...;component=2,atol=.05,method=:tetrahedra)
+write_obj("lower.obj",band.lower)
+write_obj("upper.obj",band.upper)
+```
+
+[Meshing.jl](https://juliageometry.github.io/Meshing.jl/dev/api/) extracts
+triangles by marching cubes (default) or marching tetrahedra. The inputs are
+increasing uniform ranges. Vertices use the supplied physical coordinates,
+and faces hold one-based indices. Use `t` for a fixed-time snapshot or
+`level` for any signed derivative value.
+
+For a near-zero region |fᵢ| ≤ ε the two meshes represent fᵢ = −ε and
+fᵢ = +ε. Sampling the signed field preserves crossings even when both ends
+of an edge lie outside the tolerance band on opposite sides. These surfaces
+are clipped to the sampling box and do not include caps along its walls.
+The tolerance is in derivative units, so geometric thickness varies.
+
+Run `julia --project=. scripts/surfaces.jl` to regenerate the meshes and
+[area and residual table](results/surfaces.csv). Area is the sum of triangle
+areas in the supplied coordinates. The table checks |fᵢ| at vertices and
+triangle centroids. Neither statistic bounds the error everywhere. Refine
+the grid to check convergence. Small features, tangencies and surfaces
+coinciding with the box boundary can be missed. An empty mesh means no
+resolved triangles. A field equal to the level throughout the sampled grid
+raises an error because it defines no unique surface there.
