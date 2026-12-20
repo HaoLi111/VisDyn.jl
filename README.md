@@ -16,6 +16,7 @@ julia --project=. scripts/biosignals.jl
 julia --project=. --threads=4 scripts/animate.jl
 julia --project=. scripts/metrics.jl
 julia --project=. --threads=4 scripts/diagnostics.jl
+julia --project=. --threads=4 scripts/dimensions.jl
 julia --project=. scripts/surfaces.jl
 ```
 
@@ -310,3 +311,61 @@ allocation and exclude model setup, compilation, checks and plotting.
 Each row has its own serial baseline. Compare absolute times for the same
 workload. Very short timings, especially the two-step Lorenz control,
 are noisy. Rerun on the target machine before choosing a thread count.
+
+## Dimension convergence and the Kaplan–Yorke conjecture
+
+Run `julia --project=. --threads=4 scripts/dimensions.jl` for the Lorenz
+[dimension histories](results/dimension_history.csv) and
+[local estimates](results/local_dimensions.csv).
+
+![Flow and section estimates over increasing time windows](results/dimension_history.png)
+
+```julia
+using VisDyn
+tr = spectrum_trace(lorenz,ones(3),20480;interval=.1,substeps=10,warmup=300)
+s = poincare_map(tr.t,tr.U,[0,0,1],27.)
+r = exp2.(range(.5,2.2,length=12))
+h = dimension_history(tr,640 .* 2 .^ (0:5),r;w=10,section=s,
+                      section_radii=exp2.(range(-2.5,1,length=12)),section_w=2)
+convergence_plot(h)
+convergence_rate([a.time for a in h],[a.flow.information for a in h])
+```
+
+The calculation uses one orbit and its tangent frame. After 30 time units of
+warmup, QR orthogonalization occurs every 0.1 units. Flow estimates use one
+sample per block. Upward crossings use interpolation on the finer 0.01 grid.
+The correlation sums exclude neighbors within ten flow samples or two
+section visits. Box counting and Shannon information use the same grid
+widths as the correlation radii within each dataset.
+
+The [Kaplan–Yorke conjecture](https://arxiv.org/abs/1303.0030) motivates
+comparing the natural measure's information dimension with the Lyapunov
+dimension for typical systems under suitable assumptions. The latter is the
+interpolated zero of the cumulative sum of descending Lyapunov exponents.
+Use the full spectrum with `kaplan_yorke`. A largest exponent alone cannot
+locate that zero. The comparison here uses the flow's information estimate.
+The section samples a different measure. Its box and correlation estimates
+are plotted separately.
+
+The lower panels show |D(T) − D(T/2)| for [each doubling](results/dimension_changes.csv).
+The [rate table](results/dimension_rates.csv) fits these changes to C T^(-p)
+using log–log regression. Positive p indicates shrinking changes. Inspect R²
+and the individual changes before interpreting p. Five increments from nested
+windows are dependent, and stable estimates at fixed radii can remain biased.
+
+![Local neighborhood slopes and tangent-space growth](results/local_dimensions.png)
+
+At one anchor per time unit, `local_dimensions` fits log neighborhood counts
+against log radius over the full orbit, excluding samples within one time
+unit of the anchor. It skips anchors with fewer than five eligible neighbors
+at the smallest radius or constant counts. The scatter compares these slopes
+to the growth of the first QR vector over the following time unit. This is
+a finite-window directional growth rate. The conjecture makes no claim that
+this rate predicts individual local slopes.
+
+Local slopes can exceed the ambient dimension at finite resolution. In this
+example the fitted box dimension falls below the correlation dimension,
+another warning that sampling and scale choice affect the estimates.
+Vary the radius range, observation time and temporal exclusion before drawing
+conclusions. A small gap or a persistent discrepancy in these plots alone
+cannot establish or refute the conjecture.

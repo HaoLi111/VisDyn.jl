@@ -56,9 +56,11 @@ function dimension_estimates(U::AbstractMatrix,radii;w::Int=0)
     # Rényi entropy of order zero equals log of the occupied box count.
     H = [FD.entropy(FD.Renyi(q=0,base=2),FD.ValueHistogram(ε),X) for ε in r]
     maximum(H)>minimum(H) || throw(ArgumentError("box counts saturated"))
+    entropy = [FD.entropy(FD.Shannon(base=2),FD.ValueHistogram(ε),X) for ε in r]
+    information = FD.linreg(-log2.(r),entropy)[2]
     correlation = FD.linreg(log2.(r),log2.(C))[2]
     box = FD.linreg(-log2.(r),H)[2]
-    (;radii=r,C,counts=round.(Int,exp2.(H)),correlation,box)
+    (;radii=r,C,counts=round.(Int,exp2.(H)),entropy,information,correlation,box)
 end
 
 "Estimate k tangent-space exponents per unit time via ChaosTools QR iterations."

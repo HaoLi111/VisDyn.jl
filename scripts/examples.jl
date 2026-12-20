@@ -11,31 +11,10 @@ function attractor(f,u0,T,dt,title,name)
     save(p,name)
 end
 
-function disk_demo()
+function winding_demo()
     fx(x,y) = -y
     fy(x,y) = x
     save(winding_plot(fx,fy),"winding")
-    check = disk_check(fx,fy)
-    t,U = simulate_disk(fx,fy,[.75,0.],(0,20);dt=.005)
-    times = section_returns(t,U,last)
-    a = plotInit(title="Rotation in the unit disk",aspect_ratio=:equal,xlabel="x",ylabel="y")
-    θ = range(0,2π,length=201)
-    plot!(a,cos.(θ),sin.(θ);color="#eee7ff",linestyle=:dash)
-    plotValongCycle!(a,fx,fy;scale=.12,map_speed=false)
-    first_lap = t .<= 2π
-    plotTrajectory!(a,U[1,first_lap],U[2,first_lap];t=t[first_lap],linewidth=3,colorbar=false)
-    scatter!(a,[.75],[0.];color=:white)
-    b = plotInit(title="Distance from the initial state")
-    distance = hypot.(U[1,:] .- .75,U[2,:])
-    plotTrajectory!(b,distance;t,xlab="time",ylab="distance",colorbar=false,linewidth=2.5)
-    scatter!(b,times,zeros(length(times));color=:white)
-    save(plot(a,b;layout=(1,2),size=(1070,510),background_color=:black),"recurrence")
-    open(joinpath(out,"returns.txt"),"w") do io
-        println(io,"Unit disk rotation   ",check)
-        println(io,"Re-entry times (radius 0.01)   ",recurrence_times(t,U))
-        println(io,"Upward y=0 crossings   ",section_returns(t,U,last))
-        println(io,"Maximum orbit radius   ",maximum(hypot.(eachrow(U)...)))
-    end
 end
 
 # Synthetic waveforms, arbitrary units. A Gaussian pulse train drives a
@@ -68,7 +47,7 @@ function ring_demo()
     save(plot(panels...;layout=(2,2),size=(1150,800),background_color=:black),"hopfield")
 end
 
-disk_demo()
+winding_demo()
 attractor(lorenz,[1.,1.,1.],40,.005,"Lorenz attractor","lorenz")
 attractor(rossler,[5.,0.,0.],180,.01,"Rössler attractor","rossler")
 attractor(chua,[.1,0.,0.],150,.01,"Chua circuit","chua")

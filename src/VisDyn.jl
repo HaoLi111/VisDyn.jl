@@ -18,10 +18,12 @@ include("plotGradient.jl")
 include("animation.jl")
 export animate_sweep
 include("diagnostics.jl")
+include("dimensions.jl")
+export convergence_rate, kaplan_yorke, spectrum_trace, local_dimensions, dimension_history
 include("diagnostic_plots.jl")
 include("surfaces.jl")
 export nullcline_mesh, nullcline_band, mesh_plot, write_obj
-export section_plot, dimension_plot, lyapunov_plot
+export section_plot, dimension_plot, lyapunov_plot, convergence_plot
 export nullcline_scan, poincare_map, dimension_estimates, lyapunov_spectrum, divergence_trace
 
 end

@@ -52,3 +52,36 @@ function lyapunov_plot(d,λ;until=last(d.t))
     hline!(c,[0.];color=LAVENDER,linestyle=:dash)
     plot(a,b,c;layout=(1,3),size=(1380,460),background_color=:black)
 end
+
+"""
+Plot dimension estimates and absolute changes between successive observation
+windows. Supply a dimension_history with optional Poincaré section estimates.
+"""
+function convergence_plot(history)
+    times = [h.time for h in history]
+    labels_t = [isinteger(t) ? string(Int(t)) : string(t) for t in times]
+    ticks = (times,labels_t)
+    colors = (LAVENDER,"#ffc275","#ff6176","#ba78ef")
+    function panels(title,ds;ky=nothing)
+        p = plotInit(;title,legend=:bottomright,ylabel="dimension",xscale=:log2,
+                     xlabel="observation time",xticks=ticks)
+        changes = [abs.(diff(v)) for v in (ky,getproperty.(ds,:information),
+                   getproperty.(ds,:correlation),getproperty.(ds,:box)) if !isnothing(v)]
+        scale = all(v->all(>(0),v),changes) ? :log10 : :identity
+        q = plotInit(title="$title   •   change",ylabel="absolute change",
+                     xlabel="observation time",yscale=scale,xscale=:log2,
+                     xticks=(times[2:end],labels_t[2:end]))
+        series = (ky,getproperty.(ds,:information),getproperty.(ds,:correlation),getproperty.(ds,:box))
+        labels = ("Kaplan–Yorke","Information","Correlation","Box")
+        for (values,color,label) in zip(series,colors,labels)
+            isnothing(values) && continue
+            plot!(p,times,values;label,color,marker=:circle,linewidth=2,markersize=3)
+            plot!(q,times[2:end],abs.(diff(values));color,marker=:circle,linewidth=2,markersize=3)
+        end
+        p,q
+    end
+    a,b = panels("Flow",[h.flow for h in history];ky=[h.ky for h in history])
+    isnothing(first(history).slice) && return paired(a,b)
+    c,d = panels("Section",[h.slice.fit for h in history])
+    plot(a,c,b,d;layout=(2,2),size=(1220,865),background_color=:black)
+end

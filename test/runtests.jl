@@ -140,3 +140,34 @@ end
     @test_throws ArgumentError nullcline_band(field,grid...;atol=0)
     @test_throws ArgumentError nullcline_mesh(field,grid...;method=:other)
 end
+
+@testset "Spectral and geometric dimensions" begin
+    @test kaplan_yorke([-3.,1.,0.]) ≈ 2+1/3
+    @test kaplan_yorke([-1.,-2.]) == 0
+    @test kaplan_yorke([1.,-1.]) == 2
+    @test_throws ArgumentError kaplan_yorke([NaN])
+    line = reshape(collect(0.:1000.),1,:)
+    radii = [8.,16.,32.,64.]
+    @test dimension_estimates(line,radii).information ≈ 1 atol=.04
+    @test only(local_dimensions(line,radii;anchors=[501])) ≈ 1
+    @test ismissing(only(local_dimensions(line,radii;anchors=[501],w=10)))
+    rates = [.2,0.,-.5]
+    tr = spectrum_trace((u,t)->rates.*u,ones(3),100;interval=.05,substeps=2,warmup=0)
+    @test tr.running[:,end] ≈ rates atol=1e-8
+    @test tr.U[:,end] ≈ exp.(5rates)
+    @test tr.t[end] ≈ 5
+    history = dimension_history(tr,[50,100],[.06,.1,.15])
+    @test last(history).ky ≈ 2.4
+    @test first(history).time ≈ 2.5
+    @test isnothing(first(history).slice)
+    @test_throws ArgumentError dimension_history(tr,[50,110],radii)
+end
+
+@testset "Doubling windows" begin
+    t = 2. .^ (1:6)
+    fit = convergence_rate(t,2 .+ t.^(-.5))
+    @test fit.p ≈ .5
+    @test fit.r2 ≈ 1.
+    @test ismissing(convergence_rate(t,ones(6)).p)
+    @test_throws ArgumentError convergence_rate(1:6,ones(6))
+end
