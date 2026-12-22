@@ -401,3 +401,5 @@ end
     @test_throws DimensionMismatch cobweb(f,g,[1.])
     @test_throws ArgumentError cobweb_plot(f,g,(.2,.8),grid,grid;opacity=2)
 end
+
+foreach(include,("fields.jl","modes.jl","tangent.jl","stochastic.jl"))

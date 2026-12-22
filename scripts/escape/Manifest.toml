@@ -2400,7 +2400,7 @@ version = "0.6.1"
     StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 
 [[deps.VisDyn]]
-deps = ["ChaosTools", "Contour", "DSP", "Distances", "DynamicalSystemsBase", "FFTW", "ForwardDiff", "FractalDimensions", "KernelDensity", "LinearAlgebra", "Meshing", "MultipleTesting", "Plots", "Random", "Roots", "StaticArrays"]
+deps = ["ChaosTools", "Contour", "DSP", "Distances", "DynamicalSystemsBase", "FFTW", "ForwardDiff", "FractalDimensions", "KernelDensity", "LinearAlgebra", "Meshing", "MultipleTesting", "Plots", "Random", "Roots", "SparseArrays", "StaticArrays"]
 path = "../.."
 uuid = "1588bc1c-8056-4c32-acf5-4774f276c6a0"
 version = "0.3.0"

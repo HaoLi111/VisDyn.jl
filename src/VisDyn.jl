@@ -39,4 +39,18 @@ export isocontours, plot_isocontour!
 export section_plot, dimension_plot, lyapunov_plot, convergence_plot
 export nullcline_scan, poincare_map, dimension_estimates, lyapunov_spectrum, divergence_trace
 
+include("fields.jl")
+export rollout, field_trace, shell_spectrum, dispersion, wigner, husimi, madelung
+include("field_plots.jl")
+export spacetime_plot, field_plot, animate_field, trace_plot, shell_plot, dispersion_plot, branch_plot
+include("modes.jl")
+export pod, dmd, spod, track_shift, comove, mode_plot, pseudospectrum, pseudospectrum_plot
+include("tangent.jl")
+export tangent_spectrum, covariant_vectors, tangent_plot
+include("stochastic.jl")
+export diffusion_generator, stationary_density, committor, mean_passage, entropy_production
+export probability_current, reactive_current, drift_diffusion, landscape_plot
+include("distill.jl")
+export distill, field_score
+
 end

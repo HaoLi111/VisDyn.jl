@@ -19,6 +19,7 @@ MultipleTesting = "f8716d33-7c4a-5097-896f-ce0ecbd3ef6b"
 Plots = "91a5bcdd-55d7-5caf-9e0b-520d859cae80"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 Roots = "f2b01f46-fcfa-551c-844a-d8ac1e96c665"
+SparseArrays = "2f01184e-e22b-5df5-ae63-d93ebab69eaf"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 
 [weakdeps]
@@ -44,6 +45,7 @@ MultipleTesting = "0.6"
 Plots = "1.40"
 Random = "1"
 Roots = "2"
+SparseArrays = "1"
 StaticArrays = "1.9"
 julia = "1.10"
 

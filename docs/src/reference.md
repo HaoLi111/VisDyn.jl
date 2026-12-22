@@ -131,6 +131,78 @@ hopf
 hopf_plot
 ```
 
+## Follow a field in space and time
+
+A field history keeps time on its last axis, so `U[x,t]` has one state per column and
+`U[x,y,t]` one image per time. `rollout` accepts any `step(u)`, whether it wraps a
+solver, a map or a neural network.
+
+```@docs
+rollout
+field_trace
+field_score
+shell_spectrum
+dispersion
+wigner
+husimi
+madelung
+```
+
+## Draw fields
+
+```@docs
+spacetime_plot
+field_plot
+animate_field
+trace_plot
+shell_plot
+dispersion_plot
+branch_plot
+```
+
+## Split a field into modes
+
+```@docs
+pod
+dmd
+spod
+track_shift
+comove
+mode_plot
+pseudospectrum
+pseudospectrum_plot
+```
+
+## Perturb any stepper
+
+```@docs
+tangent_spectrum
+covariant_vectors
+tangent_plot
+```
+
+## Follow probability
+
+For a stochastic equation `dX = b(X)dt + σ(X)dW`, pass the drift b and `D = σ²/2`.
+
+```@docs
+diffusion_generator
+stationary_density
+committor
+mean_passage
+probability_current
+reactive_current
+entropy_production
+drift_diffusion
+landscape_plot
+```
+
+## Recover an equation from data
+
+```@docs
+distill
+```
+
 ## Alphabetical index
 
 ```@index

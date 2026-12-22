@@ -141,3 +141,45 @@ julia> [length(unique(round.(s.samples[:,1,i]; digits=6))) for i in 1:2]
 
 Here rounding merges tiny numerical differences. Counts from a short orbit
 can be misleading near a transition, where transients decay slowly.
+
+## When is a whole curve the state?
+
+A partial differential equation moves a function instead of a few numbers. Sample it
+on a grid and each snapshot becomes one column of U. For heat on a ring of length 2π,
+`uₜ = uₓₓ` shrinks the wave `sin(kx)` by the factor `exp(−k²t)`.
+
+```jldoctest
+julia> using VisDyn
+
+julia> d = dispersion(k -> -k^2, 0:3);
+
+julia> d.growth[1,:]
+4-element Vector{Float64}:
+  0.0
+ -1.0
+ -4.0
+ -9.0
+```
+
+Short waves fade first, so heat flow smooths. A pattern can form when some band of
+wavenumbers has positive growth. `shell_spectrum` then shows which waves carry the energy.
+
+## Where does a noisy path settle?
+
+With noise, ask for the probability of each state. Take `dX = −X dt + √2 dW`, a spring
+pulling back against unit diffusion. The stationary density is the standard normal, whose
+peak is `1/√(2π)`.
+
+```jldoctest
+julia> using VisDyn
+
+julia> g = diffusion_generator(x -> -x, 1., -6:.05:6);
+
+julia> p = stationary_density(g);
+
+julia> round(maximum(p); digits=3)
+0.399
+```
+
+The same generator gives the chance of reaching one set before another with `committor`,
+and the waiting time with `mean_passage`.

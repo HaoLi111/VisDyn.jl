@@ -35,6 +35,8 @@ end
 
 # Trim the darkest end of magma for contrast against black.
 palette_vis() = cgrad([cgrad(:magma)[x] for x in range(.22,1,length=128)])
+# Fields with both signs need zero in black. Use color limits symmetric about zero.
+palette_signed() = cgrad(["#f3e9ff","#b47bf1","#000000","#ff705c","#fff1ac"])
 """
     cMap_def(x)
 

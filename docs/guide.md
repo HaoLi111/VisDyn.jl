@@ -43,6 +43,8 @@ julia --project=. --threads=4 scripts/dimensions.jl
 julia --project=. scripts/surfaces.jl
 ```
 
+The [field and noise studies](../scripts/fields/README.md) have their own environment.
+
 The scripts run headlessly and replace their outputs under [results](../results/).
 The standard Julia test command also works with
 `julia --project=. -e 'using Pkg; Pkg.test()'`.
@@ -745,3 +747,68 @@ The shortest Lorenz window gave a raw KS-style p-value of 0.012, which rose to
 difference at every window (adjusted p = 0.015). Compare trends within each
 system because the coordinate scales and Gaussian bandwidths differ.
 The nested windows share observations and provide no extra independent runs.
+
+## Fields and partial differential equations
+
+A field history is an array with time on its last axis. Each column of `U[x,t]` is one
+state, so the functions for trajectories also accept it. The package analyzes fields and
+leaves solving to other packages. The [case studies](../scripts/fields/README.md) pair it
+with FourierFlows, BifurcationKit, StochasticDiffEq and NeuralOperators.
+
+| Question | Function | Example |
+|---|---|---|
+| Is energy or mass conserved? | `field_trace` | [Kinks](../results/fields/waves_sine_gordon.png) |
+| Which waves grow? | `dispersion` | [Turing instability](../results/fields/patterns_turing.png) |
+| Which scales hold the energy? | `shell_spectrum` | [Turbulence](../results/fields/chaos_turbulence.png) |
+| Do a few shapes describe it? | `pod`, `dmd`, `spod` | [Meandering jet](../results/fields/chaos_modes.png) |
+| Is it a moving shape? | `track_shift`, `comove` | [Meandering jet](../results/fields/chaos_modes.png) |
+| Can decaying modes still amplify? | `pseudospectrum` | [Complex oscillator](../results/fields/waves_nonnormal.png) |
+| Where is a wave in position and momentum? | `wigner`, `husimi`, `madelung` | [Solitons](../results/fields/waves_phase_space.png) |
+| How chaotic is a solver or network? | `tangent_spectrum`, `covariant_vectors` | [Kuramoto–Sivashinsky](../results/fields/chaos_tangents.png) |
+| Which equation made these data? | `distill` | [Four public records](../results/fields/distilled.png) |
+
+```julia
+using VisDyn
+x = range(0,2π;length=65)[1:64]
+t = 0:.05:2
+U = [exp(-a)*sin(b)+exp(-9a)*sin(3b) for b in x, a in t]  # solves u_t = u_xx
+field_trace(t,U;energy=u->sum(abs2,u)/2).increases         # empty, energy only falls
+dmd(U,.05;rank=2).rates                                    # −9 and −1
+```
+
+For a linear equation `uₜ = Lu` replace each derivative by ik. The heat equation gives
+growth −k² and `dispersion(k->k^2-k^4,ks)` describes the instability of a flame front.
+For reactions with Jacobian J and diffusion matrix D use `dispersion(k->J-k^2*D,ks)`.
+
+**A small one-step error does not make a good emulator.** Compare long rollouts through
+`shell_spectrum`, `field_trace` and `tangent_spectrum` as well. For a chaotic field the
+pointwise error saturates after several Lyapunov times even with an excellent model.
+
+## Noise and probability
+
+For `dX = b(X)dt + σ(X)dW` set `D = σ²/2`. On a grid, `diffusion_generator` turns b and D
+into a matrix of jump rates between neighboring cells. Its solutions answer questions that
+would otherwise need many long simulations.
+
+```julia
+using VisDyn
+b(u) = [u[1]-u[1]^3, -u[2]]                    # two wells at x = ±1
+g = diffusion_generator(b,.1,-2:.04:2,-1.6:.04:1.6)
+p = stationary_density(g)
+left(u) = u[1]<-.9
+right(u) = u[1]>.9
+q = committor(g,left,right)                    # chance of reaching the right well first
+r = reactive_current(g,p,left,right)
+landscape_plot(g,p;q,current=r.current)
+mean_passage(g,right)[26,41]                   # mean waiting time from (−1,0)
+```
+
+`entropy_production` is zero when the drift is the gradient of a potential and the noise is
+constant. A positive value means probability circulates, as in the
+[Maier–Stein system](../results/fields/noise_nonreversible.png). For recorded paths,
+`drift_diffusion` estimates b and D without a model.
+
+Refine the grid until the answer settles. The noise must be strong enough for paths to
+cross between wells at a rate that double precision can resolve, otherwise an error is
+raised. With weak noise, D times the plotted height approaches the Freidlin–Wentzell
+quasipotential on the scale of U.
