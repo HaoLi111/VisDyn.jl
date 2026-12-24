@@ -95,8 +95,8 @@ required). Use `region=:boundary` for points on any outer face or `:interior` fo
 remaining points. White dots mark starts. A single state variable is plotted against
 time. Remaining keywords configure the canvas.
 """
-function phase_portrait(f,grid...;span,dt,region=:all,show_starts=true,linewidth=1.6,kwargs...)
+function phase_portrait(f,grid...;span,dt,region=:all,show_starts=true,kwargs...)
     length(grid) in 1:3 || throw(ArgumentError("expected one to three axes"))
     runs = ensemble(f,state_grid(grid...;region),span;dt)
-    trajectory_plot(runs;show_starts,linewidth,colorbar=false,kwargs...)
+    trajectory_plot(runs;show_starts,kwargs...)
 end

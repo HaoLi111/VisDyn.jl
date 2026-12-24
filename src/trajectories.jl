@@ -9,18 +9,11 @@ end
 
 state_label(d) = d <= 3 ? ("x","y","z")[d] : "u[$d]"
 
-"""
-    plotTrajectory!(p, run; dims=1:min(3,size(run.U,1)), kwargs...)
-
-Add a saved trajectory with fields `t` and `U`. Select a single row with `dims=(i,)`
-to draw it against time, or two or three rows for a phase projection.
-"""
-function plotTrajectory!(p,run::NamedTuple;dims=1:min(3,size(run.U,1)),kwargs...)
+function draw!(draw,p,run::NamedTuple;dims=1:min(3,size(run.U,1)),kwargs...)
     check_projection(run,dims)
     labels = map(state_label,dims)
     xlab,ylab = length(dims)==1 ? ("t",first(labels)) : (labels[1],labels[2])
-    plotTrajectory!(p,(view(run.U,d,:) for d in dims)...;t=run.t,xlab,ylab,
-                    zlab=last(labels),kwargs...)
+    draw!(draw,p,(view(run.U,d,:) for d in dims)...;t=run.t,xlab,ylab,zlab=last(labels),kwargs...)
 end
 
 """
@@ -43,8 +36,8 @@ function trajectory_plot(data;dims=nothing,show_starts=false,show_ends=false,
     end
     for (show,at) in ((show_starts,first),(show_ends,last))
         show || continue
-        coords = [[at(view(r.U,d,:)) for r in runs] for d in dims]
-        length(dims)==1 && pushfirst!(coords,[at(r.t) for r in runs])
+        states = ([at(view(r.U,d,:)) for r in runs] for d in dims)
+        coords = length(dims)==1 ? ([at(r.t) for r in runs],states...) : states
         scatter!(p,coords...;color=:white,ms=3,markerstrokewidth=0,label=false)
     end
     p

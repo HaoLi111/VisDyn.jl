@@ -245,6 +245,16 @@ in memory to compute shared limits. The callback can also return
 Threaded callbacks should avoid shared mutable state. The
 [frame table](../results/lorenz_sweep.csv) lists ρ and selected extrema.
 
+For custom frames, `animate_frames` takes a function that returns one plot per
+item. This example reuses the runs above and marks each starting point.
+The [cobweb demo](../scripts/cobweb.jl) uses the same helper for paired panels.
+
+```julia
+animate_frames(runs, "results/projections.gif"; fps=8) do run
+    trajectory_plot(run; dims=(1,3), show_starts=true)
+end
+```
+
 ## Gallery and measurements
 
 [View the gallery](../README.md#gallery). Each parameter sweep starts from the
@@ -285,6 +295,7 @@ starts = state_grid(-1:0.5:1, -1:0.5:1; region=:boundary)
 runs = ensemble(hopf, starts, (0,4); dt=0.01)
 p = vector_field_plot(hopf, -1.5:0.25:1.5, -1.5:0.25:1.5; aspect_ratio=:equal)
 plotTrajectory!(p, first(runs); colorbar=false)
+plotScatter!(plotInit(), first(runs); dims=(2,), markersize=2)
 trajectory_plot(runs; dims=(1,), show_ends=true)
 animate_signal_phase(first(runs), "orbit.gif"; frames=30, fps=10)
 ```

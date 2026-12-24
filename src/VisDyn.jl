@@ -24,7 +24,7 @@ include("bifurcations.jl")
 include("cobweb.jl")
 export cobweb, cobweb_plot
 export logistic_map, bifurcation_scan, bifurcation_plot, feigenbaum_sequence, hopf, hopf_plot
-export animate_sweep
+export animate_frames, animate_sweep
 include("diagnostics.jl")
 include("dimensions.jl")
 export convergence_rate, kaplan_yorke, spectrum_trace, local_dimensions, dimension_history

@@ -44,15 +44,9 @@ share color limits, by default the extrema of U, so a brighter frame means a lar
 """
 function animate_field(t,x,y,U,path;fps=12,clims=color_limits(U),title="",kwargs...)
     ndims(U)==3 && length(t)==size(U,3) || throw(DimensionMismatch("expected U[x,y,t]"))
-    fps>0 || throw(ArgumentError("fps must be positive"))
-    mkpath(dirname(abspath(path)))
-    mktempdir() do dir
-        anim = Animation(dir)
-        for (time,A) in zip(t,eachslice(U;dims=3))
-            label = "t = $(round(time;sigdigits=4))"
-            frame(anim,field_plot(x,y,A;clims,title=strip("$title   $label"),kwargs...))
-        end
-        gif(anim,path;fps,show_msg=false)
+    animate_frames(zip(t,eachslice(U;dims=3)),path;fps) do (time,A)
+        label = "t = $(round(time;sigdigits=4))"
+        field_plot(x,y,A;clims,title=strip("$title   $label"),kwargs...)
     end
     path
 end

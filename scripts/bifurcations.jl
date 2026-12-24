@@ -32,10 +32,4 @@ function hopf_frame(μ)
     plot(stack,plane;layout=(1,2),size=(1060,480),background_color=:black)
 end
 
-mktempdir() do dir
-    anim = Animation(dir)
-    for μ in -.5:.05:1.
-        frame(anim,hopf_frame(μ))
-    end
-    gif(anim,joinpath(out,"hopf.gif");fps=5,show_msg=false)
-end
+animate_frames(hopf_frame,-.5:.05:1.,joinpath(out,"hopf.gif");fps=5)

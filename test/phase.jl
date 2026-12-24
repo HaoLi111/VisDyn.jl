@@ -41,6 +41,16 @@ end
     @test_throws ArgumentError trajectory_plot([])
     @test_throws DimensionMismatch trajectory_plot((;t=1:2,U=zeros(2,3)))
 
+    recorded = (;t=[.25,.75],U=[1 2; 3 4])
+    marked = trajectory_plot(recorded;dims=(2,),show_starts=true,show_ends=true)
+    @test marked[1][2][:x] == [.25]
+    @test marked[1][3][:x] == [.75]
+    traceplot = plotTrace!(plotInit(),recorded;dims=(2,1))
+    @test traceplot[1][1][:x] == traceplot[1][2][:x] == [3,4]
+    @test traceplot[1][1][:y] == traceplot[1][2][:y] == [1,2]
+    @test traceplot[1][2][:marker_z] == recorded.t
+    @test_throws ArgumentError plotScatter!(plotInit(),recorded;dims=(3,))
+
     run = runs[2]
     frame = signal_phase_plot(run;signal=4,dims=(3,1),upto=5)
     @test frame[1][2][:x] == [run.t[5]]
@@ -50,6 +60,16 @@ end
         path = joinpath(dir,"pair.gif")
         animate_signal_phase(run,path;frames=3)
         @test filesize(path)>100
+        @test_throws ArgumentError animate_frames(identity,Int[],path)
+        @test_throws ArgumentError animate_frames(identity,1:2,path;fps=Inf)
+        seen = Int[]
+        custom = joinpath(dir,"plots","custom.gif")
+        animate_frames(3:-1:2,custom) do i
+            push!(seen,i)
+            plotTrajectory!(plotInit(),run;dims=(i,))
+        end
+        @test seen == [3,2]
+        @test read(custom,3) == codeunits("GIF")
     end
 
     slice = nullcline_slice_plot((u,t)->u,[2],-1:1,0:3;components=(2,))

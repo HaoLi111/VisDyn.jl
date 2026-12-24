@@ -8,13 +8,9 @@ savefig(plot(left,right;layout=(1,2),size=(1120,515),background_color=:black),
         joinpath(out,"cobweb.png"))
 
 # Follow successive scalar and simultaneous updates from a fixed viewpoint.
-mktempdir() do dir
-    anim = Animation(dir)
-    for k in 1:12
-        scalar = cobweb_plot(x->logistic_map(x,2.75),.08,0:.002:1;steps=k,
-                             title="Logistic map  ·  Step $k")
-        pair = cobweb_plot(f,g,start,grid,grid;steps=k,title="Coupled map  ·  Step $k")
-        frame(anim,plot(scalar,pair;layout=(1,2),size=(960,445),background_color=:black))
-    end
-    gif(anim,joinpath(out,"cobweb.gif");fps=3,show_msg=false)
+animate_frames(1:12,joinpath(out,"cobweb.gif");fps=3) do k
+    scalar = cobweb_plot(x->logistic_map(x,2.75),.08,0:.002:1;steps=k,
+                         title="Logistic map  ·  Step $k")
+    pair = cobweb_plot(f,g,start,grid,grid;steps=k,title="Coupled map  ·  Step $k")
+    plot(scalar,pair;layout=(1,2),size=(960,445),background_color=:black)
 end

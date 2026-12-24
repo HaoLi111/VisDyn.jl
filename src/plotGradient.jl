@@ -1,8 +1,3 @@
-function arrows!(p,fx,fy,points,scale;kwargs...)
-    velocities = [(fx(x,y),fy(x,y)) for (x,y) in points]
-    plotVF!(p,points,velocities;scale,kwargs...)
-end
-
 """
     plotVF!(p, fx, fy, x, y; normalize=true, map_speed=true, log_speed=false)
 
@@ -48,7 +43,8 @@ they may cross the curve.
 function plotValongCycle!(p,fx,fy,cycle;theta=range(0,2π,length=33),scale=.18,kwargs...)
     points = cycle.(theta)
     plot!(p,first.(points),last.(points);color=LAVENDER,linestyle=:dash,label=false)
-    arrows!(p,fx,fy,points,scale;kwargs...)
+    velocities = [(fx(x,y),fy(x,y)) for (x,y) in points]
+    plotVF!(p,points,velocities;scale,kwargs...)
 end
 
 function plotValongCycle!(p,fx,fy;r=1.,center=(0.,0.),scale=.18*r,kwargs...)

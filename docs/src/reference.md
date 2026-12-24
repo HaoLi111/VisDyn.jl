@@ -15,6 +15,7 @@ state_grid
 simulate
 ensemble
 simulate_disk
+animate_frames
 animate_sweep
 ```
 

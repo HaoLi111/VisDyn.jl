@@ -71,6 +71,10 @@ end
 
 """
     plotTrajectory!(p, x, coords...; t=nothing, colorby=nothing, kwargs...)
+    plotTrajectory!(p, run; dims=1:min(3,size(run.U,1)), kwargs...)
+
+For a saved run `(;t,U)`, choose one to three rows with `dims`. A single row is drawn
+against time. The same projection works with `plotScatter!` and `plotTrace!`.
 
 Connect samples in order, plotting one signal against time or two or three coordinates
 against each other. Color follows time or sample number unless you provide values such as
@@ -79,6 +83,7 @@ against each other. Color follows time or sample number unless you provide value
 plotTrajectory!(p,args...;kwargs...) = draw!(plot!,p,args...;linewidth=1.6,kwargs...)
 """
     plotScatter!(p, x, coords...; t=nothing, colorby=nothing, kwargs...)
+    plotScatter!(p, run; dims=1:min(3,size(run.U,1)), kwargs...)
 
 Draw one point per sample using the same coordinates and colors as `plotTrajectory!`. Use
 this for discrete returns where a line between samples would suggest an unobserved path.
@@ -86,6 +91,7 @@ this for discrete returns where a line between samples would suggest an unobserv
 plotScatter!(p,args...;kwargs...) = draw!(scatter!,p,args...;markerstrokewidth=0,kwargs...)
 """
     plotTrace!(p, x, coords...; kwargs...)
+    plotTrace!(p, run; dims=1:min(3,size(run.U,1)), kwargs...)
 
 Overlay `plotScatter!` on `plotTrajectory!` to distinguish saved samples from connecting
 segments.
