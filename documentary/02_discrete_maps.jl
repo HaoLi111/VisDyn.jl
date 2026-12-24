@@ -77,7 +77,7 @@ function render_ch02(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     p2_y = top + h1 + gap
     p2 = make_panel(x1, p2_y, lw_col, bot - p2_y, s; pad_l=14, pad_r=14, pad_t=36, pad_b=20)
     draw_panel!(p2, fb, "Coupled 2D Map Cobweb (3D)", s; subtitle="orange x · pink y", accent=COL_PINK)
-    cam = Cam3D(p2, (0.0, 0.0, 0.0), (1.0, 1.0, 1.0), 0.72 + 0.55 * u, 0.48, 1.10, 0.14)
+    cam = Cam3D(p2, (0.0, 0.0, 0.0), (1.0, 1.0, 1.0), 0.72 + 0.55 * u, 0.48, 0.84, 0.12)
     draw_box_3d!(cam, s; grid=4)
     # Translucent wireframe surfaces f(x,y) & g(x,y)
     g = st.gaxis; ng = length(g)
@@ -144,7 +144,7 @@ function render_ch02(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     end
     last_i = valid[nv]
     draw_text!(fb.mono_sm, @sprintf("p = %d: ratio = %.6f", Int(st.periods[last_i]), st.ratios[last_i]),
-               p4.px + 8 * s, p4.py + 8 * s, COL_CYAN)
+               p4.px + p4.pw - 6 * s, p4.py + 8 * s, COL_CYAN; align=:right)
 end
 
 run_chapter(2, setup_ch02, render_ch02)

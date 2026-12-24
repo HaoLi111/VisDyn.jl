@@ -107,7 +107,7 @@ function render_ch09(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     pr1 = make_panel(rx, top, right_w, rh, s; pad_l=48, pad_r=18, pad_t=36, pad_b=30)
     draw_panel!(pr1, fb, "Lorenz: Distances Decay", s; subtitle="mixing across lobes", accent=COL_EMERALD)
     ax1 = Plot2D(pr1, 0.0, 140.0, 0.0, 0.80)
-    draw_axes_2d!(ax1, fb, s; nx=4, ny=4, xlabel="window duration", ylabel="distance")
+    draw_axes_2d!(ax1, fb, s; nx=4, ny=4, xlabel="window duration", ylabel="distance", xfmt=v->@sprintf("%.0f", v))
     mw = clamp(round(Int, 1 + smoothstep(u) * (length(st.lmmd[1]) - 1)), 1, length(st.lmmd[1]))
     for (ser, col, lbl, oy) in ((st.lmmd, COL_CYAN, "MMD", 8), (st.lks, COL_VIOLET, "KS", 24))
         if mw >= 2; draw_curve_2d!(ax1, ser[1][1:mw], ser[2][1:mw], col; lw=2.3 * s); end
@@ -119,7 +119,7 @@ function render_ch09(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     pr2 = make_panel(rx, top + rh + gap, right_w, rh, s; pad_l=48, pad_r=18, pad_t=36, pad_b=30)
     draw_panel!(pr2, fb, "Double Well: Distances Persist", s; subtitle="distinct basins", accent=COL_CORAL)
     ax2 = Plot2D(pr2, 0.0, 140.0, 0.0, 0.80)
-    draw_axes_2d!(ax2, fb, s; nx=4, ny=4, xlabel="window duration", ylabel="distance")
+    draw_axes_2d!(ax2, fb, s; nx=4, ny=4, xlabel="window duration", ylabel="distance", xfmt=v->@sprintf("%.0f", v))
     for (ser, col, lbl, oy) in ((st.dmmd, COL_AMBER, "MMD", 8), (st.dks, COL_CORAL, "KS", 24))
         if mw >= 2; draw_curve_2d!(ax2, ser[1][1:mw], ser[2][1:mw], col; lw=2.3 * s); end
         for i in 1:mw; draw_dot_glow!(map_x(ax2, ser[1][i]), map_y(ax2, ser[2][i]), 3.2 * s, col); end

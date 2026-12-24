@@ -30,7 +30,7 @@ function setup_ch12(cfg::GLConfig)
     end
 
     # 2. 2D Navier–Stokes decaying vortex mergers (spectral vorticity, 64x64)
-    nv = 64; Lv = 2π; ν = 4e-3
+    nv = 64; Lv = 2π; ν = 8e-3
     kx = 2π / Lv .* rfftfreq(nv, nv)
     ky = 2π / Lv .* fftfreq(nv, nv)
     k2 = [kx[i]^2 + ky[j]^2 for i in 1:length(kx), j in 1:length(ky)]
@@ -38,17 +38,17 @@ function setup_ch12(cfg::GLConfig)
     dealias = Float64.((abs.(rfftfreq(nv, nv)) .< nv/3) .& (abs.(fftfreq(nv, nv))' .< nv/3))
     xg = range(0.0, Lv; length=nv+1)[1:nv]
     ω0 = zeros(Float64, nv, nv)
-    # Four paired vortices that merge & roll up!
+    # Paired vortices that roll up & merge cleanly!
     for (cx, cy, sgn) in ((2.1, 3.1, 1.0), (2.9, 3.2, 1.0), (4.2, 2.7, -1.0), (4.1, 3.6, -1.0),
                           (3.0, 1.8, 0.7), (3.4, 4.5, -0.7))
         for j in 1:nv, i in 1:nv
             r2 = (xg[i] - cx)^2 + (xg[j] - cy)^2
-            ω0[i, j] += 5.5 * sgn * exp(-r2 / 0.22)
+            ω0[i, j] += 4.5 * sgn * exp(-r2 / 0.28)
         end
     end
     F2 = plan_rfft(ω0); Fi2 = inv(F2)
     ωh = F2 * ω0
-    dtv = 0.03; nvf = 32; subv = 8
+    dtv = 0.01; nvf = 32; subv = 24
     ns_frames = Vector{Matrix{Float32}}(undef, nvf)
     ns_shells = Vector{Vector{Float64}}(undef, nvf)
     k_axis = nothing
@@ -64,14 +64,14 @@ function setup_ch12(cfg::GLConfig)
     for f in 1:nvf
         ω_r = Fi2 * copy(ωh)
         ns_frames[f] = Float32.(ω_r)
-        ss = shell_spectrum(ω_r; spacing=(Lv/nv, Lv/nv))
-        ns_shells[f] = ss.power
+        ss = shell_spectrum(ω_r; lengths=(Lv, Lv))
+        ns_shells[f] = ss.E
         k_axis === nothing && (k_axis = ss.k)
         for _ in 1:subv
             n1 = nl_ns(ωh)
             wt = e_ns .* ωh .+ dtv .* e_ns .* n1
             n2 = nl_ns(wt)
-            ωh = e_ns .* ωh .+ 0.5 * dtv .* (e_ns .* n1 .+ n2)
+            ωh = dealias .* (e_ns .* ωh .+ 0.5 * dtv .* (e_ns .* n1 .+ n2))
         end
     end
 
@@ -103,7 +103,7 @@ function render_ch12(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
 
     # Top-Left: Kuramoto–Sivashinsky flame-front spacetime chaos
     p1 = make_panel(x1, top, w3, h_top, s; pad_l=38, pad_r=12, pad_t=34, pad_b=28)
-    draw_panel!(p1, fb, "Kuramoto–Sivashinsky Chaos", s; subtitle="λ₁≈+0.051 · D_KY≈5.24", accent=COL_AMBER)
+    draw_panel!(p1, fb, "Kuramoto–Sivashinsky", s; subtitle="λ₁≈+0.051 · D_KY≈5.24", accent=COL_AMBER)
     nx_k, nt_k = size(st.ks_hist)
     rk = Array{UInt8,3}(undef, 4, nt_k, nx_k)
     field_to_rgba!(rk, st.ks_hist, -2.5, 2.5, inferno; flip_y=true)
@@ -115,7 +115,7 @@ function render_ch12(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
 
     # Top-Center: 2D Navier–Stokes Vortex Mergers
     p2 = make_panel(x2, top, w3, h_top, s; pad_l=14, pad_r=14, pad_t=34, pad_b=24)
-    draw_panel!(p2, fb, "2D Navier–Stokes Vortex Mergers", s; subtitle="vorticity ω(x,y,t)", accent=COL_CYAN)
+    draw_panel!(p2, fb, "2D Navier–Stokes", s; subtitle="vorticity ω(x,y,t)", accent=COL_CYAN)
     vf = st.ns_frames[clamp(round(Int, 1 + u * (length(st.ns_frames) - 1)), 1, length(st.ns_frames))]
     nv = size(vf, 1)
     vmax = max(1.0, maximum(abs.(vf)) * 0.85)
@@ -138,10 +138,12 @@ function render_ch12(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
         ax3 = Plot2D(p3, lk[1] - 0.05, lk[end] + 0.05, -5.0, 2.2)
         draw_axes_2d!(ax3, fb, s; nx=4, ny=3, xlabel="log₁₀ wavenumber k", ylabel="log₁₀ E(k)")
         v0 = findall(i -> st.k_axis[i] > 0 && sp0[i] > 1e-8, eachindex(st.k_axis))
-        draw_curve_2d!(ax3, log10.(st.k_axis[v0]), log10.(max.(sp0[v0], 1e-8)), with_alpha(COL_MUTED, 0.4); lw=1.3 * s)
-        draw_curve_2d!(ax3, lk, log10.(max.(spc[vk], 1e-8)), COL_SKY; lw=2.3 * s)
+        with_clip(cfg, p3.px, p3.py, p3.pw, p3.ph) do
+            draw_curve_2d!(ax3, log10.(st.k_axis[v0]), log10.(max.(sp0[v0], 1e-8)), with_alpha(COL_MUTED, 0.4); lw=1.3 * s)
+            draw_curve_2d!(ax3, lk, log10.(max.(spc[vk], 1e-8)), COL_SKY; lw=2.3 * s)
+        end
     end
-    draw_text!(fb.small, "— t = 0   — current", p3.px + 6*s, p3.py + 8*s, COL_MUTED)
+    draw_text!(fb.small, "— t=0  — current", p3.px + 86*s, p3.py + 3*s, COL_MUTED)
 
     # Bottom-Left (wide): Neural Operator (FNO) vs Solver Scorecard!
     by = top + h_top + gap
@@ -187,7 +189,7 @@ function render_ch12(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     arc = [("1. Difference Eq.", "xₙ₊₁ = f(xₙ)  → cobwebs & δ", COL_CYAN),
            ("2. ODE Flows",      "u′ = f(u)     → attractors & chaos", COL_VIOLET),
            ("3. SDEs",           "dX = b dt+σdW → committor & EP", COL_AMBER),
-           ("4. PDEs",           "∂ₜu = ℒu+N(u) → spots, kinks, Wigner", COL_PINK),
+           ("4. PDEs",           "∂ₜu = Lu+N(u) → spots, kinks, Wigner", COL_PINK),
            ("5. Neural Audits",  "rollout + λᵢ  → trust physics, not loss", COL_EMERALD)]
     for (i, (k, v, c)) in enumerate(arc)
         ry = p5.py + 64*s + (i - 1) * 26*s

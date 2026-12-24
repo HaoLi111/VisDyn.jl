@@ -68,11 +68,13 @@ function render_ch04(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     # Panel 2: 3D Lorenz derivative zero surfaces (rotating!)
     p2 = make_panel(x2, top, w2, ch, s; pad_l=14, pad_r=14, pad_t=40, pad_b=24)
     draw_panel!(p2, fb, "3D Lorenz Derivative Zero Surfaces", s; subtitle="dx·dy·dz/dt = 0", accent=COL_AMBER)
-    cam2 = Cam3D(p2, (-20.0, -28.0, 0.0), (20.0, 28.0, 50.0), -0.65 + 1.35 * u, 0.36 + 0.12 * sin(2π * u), 1.05, 0.18)
+    cam2 = Cam3D(p2, (-20.0, -28.0, 0.0), (20.0, 28.0, 50.0), -0.65 + 1.35 * u, 0.36 + 0.12 * sin(2π * u), 0.92, 0.16)
     draw_box_3d!(cam2, s)
-    mesh_cols = (with_alpha(COL_CYAN, 0.17), with_alpha(COL_VIOLET, 0.17), with_alpha(COL_AMBER, 0.15))
-    for i in 1:3
-        draw_mesh_3d!(cam2, st.lmeshes[i].vertices, st.lmeshes[i].faces, mesh_cols[i]; wire_alpha=0.0, stride=2)
+    mesh_cols = (with_alpha(COL_CYAN, 0.12), with_alpha(COL_VIOLET, 0.12), with_alpha(COL_AMBER, 0.10))
+    with_clip(cfg, p2.px, p2.py, p2.pw, p2.ph) do
+        for i in 1:3
+            draw_mesh_3d!(cam2, st.lmeshes[i].vertices, st.lmeshes[i].faces, mesh_cols[i]; wire_alpha=0.0, stride=1)
+        end
     end
     ml = clamp(round(Int, 2 + smoothstep(u) * (size(st.U_lor, 2) - 2)), 2, size(st.U_lor, 2))
     draw_traj_3d!(cam2, st.U_lor[:, 1:ml]; cmap=magma, lw=2.2 * s, head_r=4.2 * s)
@@ -102,7 +104,7 @@ function render_ch04(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     p3b_y = top + h3a + gap
     p3b = make_panel(x3, p3b_y, w3, bot - p3b_y, s; pad_l=12, pad_r=12, pad_t=34, pad_b=14)
     draw_panel!(p3b, fb, "3D Energy Sphere V = 1", s; subtitle="strict decay", accent=COL_SKY)
-    cam3 = Cam3D(p3b, (-1.6, -1.6, -1.6), (1.6, 1.6, 1.6), 0.5 + 1.5 * u, 0.35, 1.08, 0.14)
+    cam3 = Cam3D(p3b, (-1.6, -1.6, -1.6), (1.6, 1.6, 1.6), 0.5 + 1.5 * u, 0.35, 0.92, 0.12)
     draw_box_3d!(cam3, s; grid=2)
     draw_mesh_3d!(cam3, st.sphere.vertices, st.sphere.faces, with_alpha(COL_SKY, 0.16); wire_alpha=0.14, stride=2)
     m3 = clamp(round(Int, 2 + smoothstep(u) * (size(st.U_l3, 2) - 2)), 2, size(st.U_l3, 2))

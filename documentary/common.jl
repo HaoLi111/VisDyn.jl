@@ -613,9 +613,8 @@ function run_chapter(chapter_id::Int, setup_fn::Function, render_fn::Function)
             else
                 t_ren = time()
                 frame_buf = Array{UInt8,3}(undef, 3, cfg.width, cfg.height)
-                io = open_video_writer(out_mp4, cfg)
                 poster_idx = clamp(round(Int, 0.62 * nframes), 1, nframes)
-                try
+                with_video_writer(out_mp4, cfg) do io
                     for k in 1:nframes
                         u = (k - 1) / max(1, nframes - 1)
                         t = u * meta.duration
@@ -634,8 +633,6 @@ function run_chapter(chapter_id::Int, setup_fn::Function, render_fn::Function)
                             flush(stdout)
                         end
                     end
-                finally
-                    close(io)
                 end
                 err = glGetError()
                 err == GL_NO_ERROR || @warn "OpenGL error 0x$(string(err, base=16)) after chapter $(meta.id)"

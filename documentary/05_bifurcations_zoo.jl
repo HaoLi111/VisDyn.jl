@@ -65,7 +65,7 @@ function render_ch05(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     ph2 = make_panel(28f0 * s + wl + gap, top, wr, h_hopf, s; pad_l=40, pad_r=20, pad_t=34, pad_b=26)
     draw_panel!(ph2, fb, "Hopf Phase Plane", s;
                 subtitle=μc > 0 ? "stable limit cycle" : "stable focus", accent=μc > 0 ? COL_CYAN : COL_EMERALD)
-    axp = Plot2D(ph2, -1.45, 1.45, -1.35, 1.35)
+    axp = Plot2D(ph2, -3.6, 3.6, -1.35, 1.35)
     draw_axes_2d!(axp, fb, s; nx=4, ny=2, show_zero=true, show_ticks=false, xlabel="x", ylabel="y")
     if μc > 0
         θ = range(0, 2π; length=120)
@@ -89,7 +89,7 @@ function render_ch05(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
         py = gy + ri * (rh + gap)
         p = make_panel(px, py, cw, rh, s; pad_l=12, pad_r=12, pad_t=34, pad_b=14)
         draw_panel!(p, fb, name, s; subtitle=sub, accent=col)
-        cam = Cam3D(p, bnds[1], bnds[2], az, el, 1.08, 0.14)
+        cam = Cam3D(p, bnds[1], bnds[2], az, el, 1.24, 0.12)
         draw_box_3d!(cam, s; grid=3)
         draw_traj_3d!(cam, U; cmap=magma, lw=1.45 * s, head_r=3.0 * s)
     end

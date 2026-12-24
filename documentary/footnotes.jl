@@ -17,7 +17,7 @@ const CHAPTERS = ChapterMeta[
     ChapterMeta(
         1, "01_prologue_winding", "PROLOGUE",
         "Arrows on a Circle: Geometry Before Solutions",
-        "I = (1/2π) ∮ d arg f(x, y)    |    dx/dt = x − x³    |    Hopf & Lorenz flows",
+        "I = (1/2π) ∫ d arg f(x, y)    |    dx/dt = x − x³    |    Hopf & Lorenz flows",
         16.0,
         "¹ Poincaré–Hopf index theorem: for a continuous planar vector field with no zeros on a closed curve, a nonzero winding number guarantees at least one equilibrium inside (index 0 can hide cancelling indices). Right: phase line x′ = x − x³, Hopf 5×5 starts (16 boundary, 9 interior), and 9 coplanar Lorenz starts (z = 20).",
         "circle_scan, winding_number, vector_field_plot, phase_portrait, state_grid, ensemble, trajectory_plot",
@@ -80,7 +80,7 @@ const CHAPTERS = ChapterMeta[
     ChapterMeta(
         8, "08_spectra_honesty", "ACT VII · SIGNALS & NUMERICS",
         "Fourier Spectra, Aliasing Traps & Parallel Speedups",
-        "S(f) = |ℱ{x}(f)|² / (N fₛ)    |    f_alias = |f − k fₛ|  (Nyquist: f < fₛ/2)",
+        "S(f) = |FFT{x}(f)|² / (N fₛ)    |    f_alias = |f − k fₛ|  (Nyquist: f < fₛ/2)",
         16.0,
         "⁸ Top: two-channel FFT amplitude, Welch PSD, energy density, and Hann spectrogram (10+21 Hz tones & 6–30 Hz chirp). Bottom-left: solver error shrinks with RK4 step size, but a 21 Hz sine sampled at 32 Hz aliases irrecoverably to 11 Hz (fixed at 64 Hz). Bottom-right: measured CPU speedups from results/parallel.csv (8-core i7-9700K).",
         "signal_spectrum, field_spectrum, spectrum_plot, spectrogram_plot, ensemble",
@@ -89,7 +89,7 @@ const CHAPTERS = ChapterMeta[
     ChapterMeta(
         9, "09_ergodicity", "ACT VIII · FORGETTING THE PAST",
         "Regional Ergodicity & Whole-Trajectory Permutation Tests",
-        "MMD²(P, Q) = 𝔼[k(X,X′)] − 2𝔼[k(X,Y)] + 𝔼[k(Y,Y′)]",
+        "MMD²(P, Q) = E[k(X,X′)] − 2E[k(X,Y)] + E[k(Y,Y′)]",
         16.0,
         "⁹ Do orbits from different neighborhoods forget where they started? Lorenz trajectories launched in opposite lobes (z > 20) converge to matching occupation densities (both ~60% visitation; Holm p = 1.0). Weakly driven double-well orbits stay trapped in separate wells (MMD & KS Holm p = 0.015). Finite tests never prove ergodicity.",
         "occupation_test, occupation_history, ensemble",
@@ -98,9 +98,9 @@ const CHAPTERS = ChapterMeta[
     ChapterMeta(
         10, "10_sde_landscapes", "ACT IX · ADDING NOISE",
         "SDEs, Committors & Nonreversible Probability Currents",
-        "dX = b(X) dt + σ(X) dW    |    ℒq = 0,  q|ₐ=0, q|ᵦ=1    |    J_R = p q(1−q) · …",
+        "dX = b(X) dt + σ(X) dW    |    Lq = 0,  q|A=0, q|B=1    |    J_R = p q(1−q)·…",
         18.0,
-        "¹⁰ When random noise shakes a flow, points blur into a probability cloud governed by the Fokker–Planck generator ℒ*. Left: double-well trajectory cloud morphing into stationary density p(x). Center: nonreversible Maier–Stein drift breaks detailed balance (entropy production > 0), bending reactive current J_R away from −∇U. Right: multiplicative noise splits one peak into two.",
+        "¹⁰ When random noise shakes a flow, points blur into a probability cloud governed by the Fokker–Planck generator L*. Left: double-well trajectory cloud morphing into stationary density p(x). Center: nonreversible Maier–Stein drift breaks detailed balance (entropy production > 0), bending reactive current J_R away from −∇U. Right: multiplicative noise splits one peak into two.",
         "diffusion_generator, stationary_density, committor, reactive_current, entropy_production, mean_passage, landscape_plot",
         "README §Gallery (Transitions without detailed balance, Noise splits one peak into two) · scripts/fields/noise.jl"
     ),

@@ -18,14 +18,14 @@ open(list_file, "w") do io
 end
 
 master = joinpath(OUT_DIR, "visdyn_documentary.mp4")
-cmd = FFMPEG_jll.ffmpeg() do f
-    Cmd([f, "-y", "-loglevel", "error",
-         "-f", "concat", "-safe", "0",
-         "-i", list_file,
-         "-c", "copy",
-         "-movflags", "+faststart",
-         master])
+FFMPEG_jll.ffmpeg() do f
+    cmd = Cmd([f, "-y", "-loglevel", "error",
+               "-f", "concat", "-safe", "0",
+               "-i", list_file,
+               "-c", "copy",
+               "-movflags", "+faststart",
+               master])
+    run(cmd)
 end
-run(cmd)
 println("[Assembled] $master ($(length(present))/$(length(CHAPTERS)) chapters, $(round(filesize(master)/1e6, digits=2)) MB)")
 println("[Footnotes] $(joinpath(OUT_DIR, "footnotes.md"))")

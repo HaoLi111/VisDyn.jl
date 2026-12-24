@@ -126,7 +126,7 @@ function render_ch01(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     p1b = make_panel(x1, p1b_y, w1, bot - p1b_y, s; pad_l=40, pad_r=18, pad_t=34, pad_b=30)
     draw_panel!(p1b, fb, "Accumulated Field Rotation", s; subtitle="Δarg / 2π", accent=COL_GOLD)
     ax1b = Plot2D(p1b, 0.0, 360.0, -0.15, 1.15)
-    draw_axes_2d!(ax1b, fb, s; nx=4, ny=2, xlabel="Circle angle θ (deg)", yfmt=v->@sprintf("%.1f", v))
+    draw_axes_2d!(ax1b, fb, s; nx=4, ny=2, xlabel="Circle angle θ (deg)", xfmt=v->@sprintf("%.0f", v), yfmt=v->@sprintf("%.1f", v))
     draw_dashed_line!(map_x(ax1b, 0), map_y(ax1b, 1.0), map_x(ax1b, 360), map_y(ax1b, 1.0),
                       with_alpha(COL_GOLD, 0.55); lw=1.0 * s)
     draw_curve_2d!(ax1b, rad2deg.(st.θs[1:idx_w]), st.unwrapped[1:idx_w] ./ (2π), COL_GOLD; lw=2.5 * s)
@@ -139,7 +139,9 @@ function render_ch01(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     ax2a = Plot2D(p2a, -1.55, 1.55, -0.85, 0.85)
     draw_axes_2d!(ax2a, fb, s; nx=6, ny=2, show_zero=true, xlabel="state x", yfmt=v->@sprintf("%.1f", v))
     xs1 = range(-1.5, 1.5; length=160)
-    draw_curve_2d!(ax2a, xs1, xs1 .- xs1.^3, with_alpha(COL_VIOLET, 0.85); lw=2.0 * s)
+    with_clip(cfg, p2a.px, p2a.py, p2a.pw, p2a.ph) do
+        draw_curve_2d!(ax2a, xs1, xs1 .- xs1.^3, with_alpha(COL_VIOLET, 0.85); lw=2.0 * s)
+    end
     # Arrows on axis y = 0
     for xv in -1.35:0.27:1.35
         abs(xv) < 0.08 && continue
@@ -161,7 +163,7 @@ function render_ch01(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     # Panel 2b: 2D Hopf 5x5 portrait (boundary vs interior)
     p2b_y = top + h2a + gap
     p2b = make_panel(x2, p2b_y, w2, bot - p2b_y, s; pad_l=38, pad_r=18, pad_t=38, pad_b=30)
-    draw_panel!(p2b, fb, "2D Hopf: 5×5 Grid → Limit Cycle", s; subtitle="16 bnd · 9 int", accent=COL_AMBER)
+    draw_panel!(p2b, fb, "2D Hopf: 5×5 Grid", s; subtitle="16 bnd · 9 int", accent=COL_AMBER)
     ax2b = Plot2D(p2b, -1.75, 1.75, -1.75, 1.75)
     draw_axes_2d!(ax2b, fb, s; nx=4, ny=4, show_zero=true, xlabel="x", ylabel="y")
     _draw_vf_2d!(ax2b, hopf, -1.5:0.5:1.5, -1.5:0.5:1.5; len=0.22, lw=1.0 * s, cmap=(v, a)->with_alpha(COL_AXIS, 0.42))
@@ -180,7 +182,7 @@ function render_ch01(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     # Panel 3: 3D Lorenz arrows + 9 coplanar starts on z = 20
     p3 = make_panel(x3, top, w3, ch, s; pad_l=14, pad_r=14, pad_t=40, pad_b=24)
     draw_panel!(p3, fb, "3D Lorenz: Plane z = 20", s; subtitle="9 coplanar starts", accent=COL_VIOLET)
-    cam = Cam3D(p3, (-22.0, -28.0, 0.0), (22.0, 28.0, 48.0), -0.65 + 0.55 * sin(2π * u * 0.6), 0.34, 1.06, 0.16)
+    cam = Cam3D(p3, (-22.0, -28.0, 0.0), (22.0, 28.0, 48.0), -0.65 + 0.55 * sin(2π * u * 0.6), 0.34, 0.88, 0.14)
     draw_box_3d!(cam, s)
     # Translucent z = 20 start plane
     pl_pts = [project_3d(cam, -12, -12, 20), project_3d(cam, 12, -12, 20),

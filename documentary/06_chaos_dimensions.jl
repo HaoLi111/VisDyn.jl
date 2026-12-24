@@ -17,26 +17,18 @@ function setup_ch06(cfg::GLConfig)
     _, dh = read_csv_cols(joinpath(RESULTS_DIR, "dimension_history.csv"))
     dh_T   = parse_f64_col(dh["time"])
     dh_box = parse_f64_col(dh["flow_box"])
-    dh_cor = parse_f64_col(dh["flow_correlation"])
-    dh_inf = parse_f64_col(dh["flow_information"])
-    dh_ky  = parse_f64_col(dh["lyapunov_dimension"])
+    dh_cor = parse_f64_col(dh["flow_corr"])
+    dh_inf = parse_f64_col(dh["flow_info"])
+    dh_ky  = parse_f64_col(dh["ky"])
 
     _, ld = read_csv_cols(joinpath(RESULTS_DIR, "local_dimensions.csv"))
-    ld_dim = parse_f64_col(ld["local_dimension"])
-    ld_gro = parse_f64_col(ld["growth_rate"])
+    ld_dim = parse_f64_col(ld["local_slope"])
+    ld_gro = parse_f64_col(ld["forward_qr_rate"])
 
-    # Classic Lorenz Lyapunov spectrum from ChaosTools / literature (also verified in diagnostics.csv)
-    λ_spec = [0.9056, 0.0, -14.5723]
-    if isfile(joinpath(RESULTS_DIR, "diagnostics.csv"))
-        _, dc = read_csv_cols(joinpath(RESULTS_DIR, "diagnostics.csv"))
-        if haskey(dc, "metric") && haskey(dc, "value")
-            for (m, v) in zip(dc["metric"], dc["value"])
-                m == "lambda_1" && (λ_spec[1] = parse(Float64, v))
-                m == "lambda_2" && (λ_spec[2] = parse(Float64, v))
-                m == "lambda_3" && (λ_spec[3] = parse(Float64, v))
-            end
-        end
-    end
+    # Classic Lorenz Lyapunov spectrum (from dimension_history.csv final converged row!)
+    λ_spec = [parse_f64_col(dh["lambda1"])[end],
+              parse_f64_col(dh["lambda2"])[end],
+              parse_f64_col(dh["lambda3"])[end]]
 
     (; t, U, sec, tr_div, dh_T, dh_box, dh_cor, dh_inf, dh_ky, ld_dim, ld_gro, λ_spec)
 end
@@ -65,10 +57,10 @@ function render_ch06(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     gl_draw_array(q, solid_cols(with_alpha(COL_AMBER, 0.65), 4), GL_LINE_LOOP)
     ml = clamp(round(Int, 400 + smoothstep(u) * 3600), 400, min(4000, size(st.U, 2)))
     draw_traj_3d!(cam, st.U[:, 1:2:ml]; cmap=magma, lw=1.25 * s, head_r=3.0 * s)
-    nc = size(st.sec.coords, 2)
+    nc = size(st.sec.states, 2)
     mc = clamp(round(Int, 4 + smoothstep(u) * (nc - 4)), 4, nc)
     for k in 1:mc
-        sp = project_3d(cam, st.sec.coords[1, k], st.sec.coords[2, k], st.sec.coords[3, k])
+        sp = project_3d(cam, st.sec.states[1, k], st.sec.states[2, k], st.sec.states[3, k])
         draw_circle!(sp[1], sp[2], 2.5 * s, magma(k / nc, 0.9))
     end
 
@@ -100,8 +92,11 @@ function render_ch06(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     draw_text!(fb.mono_sm, @sprintf("QR λ₁ = %+.3f", st.λ_spec[1]), p2a.px + p2a.pw - 6 * s,
                map_y(axd, st.λ_spec[1]) - 13 * s, COL_GOLD; align=:right)
     md = clamp(round(Int, 2 + smoothstep(u) * (length(st.tr_div.times) - 2)), 2, length(st.tr_div.times))
-    draw_curve_2d!(axd, st.tr_div.times[1:md], st.tr_div.exponent[1:md], COL_CORAL; lw=2.3 * s)
-    draw_dot_glow!(map_x(axd, st.tr_div.times[md]), map_y(axd, st.tr_div.exponent[md]), 3.8 * s, COL_WHITE)
+    with_clip(cfg, p2a.px, p2a.py, p2a.pw, p2a.ph) do
+        draw_curve_2d!(axd, st.tr_div.times[1:md], st.tr_div.rates[1:md], COL_CORAL; lw=2.3 * s)
+    end
+    ry_dot = clamp(map_y(axd, st.tr_div.rates[md]), p2a.py, p2a.py + p2a.ph)
+    draw_dot_glow!(map_x(axd, st.tr_div.times[md]), ry_dot, 3.8 * s, COL_WHITE)
     # Inset morphing tangent ellipse (sphere → stretched ellipsoid!)
     ecx = p2a.px + p2a.pw - 54 * s; ecy = p2a.py + 52 * s
     er = 22f0 * s
@@ -118,7 +113,7 @@ function render_ch06(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     p2b = make_panel(x2, p1b_y, cw, bot - p1b_y, s; pad_l=48, pad_r=16, pad_t=34, pad_b=30)
     draw_panel!(p2b, fb, "Full QR Lyapunov Spectrum", s; subtitle="Σλᵢ < 0 (dissipative)", accent=COL_VIOLET)
     axl = Plot2D(p2b, 0.3, 3.7, -16.5, 3.0)
-    draw_axes_2d!(axl, fb, s; nx=3, ny=3, show_zero=true, xfmt=v->@sprintf("λ%d", round(Int, v)), yfmt=v->@sprintf("%.0f", v))
+    draw_axes_2d!(axl, fb, s; nx=3, ny=3, show_zero=true, show_ticks=true, xfmt=_->"", yfmt=v->@sprintf("%.0f", v))
     yz = map_y(axl, 0.0)
     bw_bar = 44f0 * s
     for (i, val) in enumerate(st.λ_spec)
@@ -128,25 +123,28 @@ function render_ch06(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
         top_b = min(yz, vy); h_b = max(2f0, abs(yz - vy))
         draw_rect!(cx - bw_bar*0.5, top_b, bw_bar, h_b, with_alpha(col, 0.85))
         draw_text!(fb.mono_sm, @sprintf("%+.2f", val), cx, val >= 0 ? top_b - 13*s : top_b + h_b + 3*s, col; align=:center)
+        draw_text!(fb.small, "λ$(('₁','₂','₃')[i])", cx, p2b.py + p2b.ph + 5 * s, COL_DIM; align=:center)
     end
 
     # Column 3 Top: Dimension Convergence vs Kaplan-Yorke
     p3a = make_panel(x3, top, cw, h_top, s; pad_l=44, pad_r=16, pad_t=36, pad_b=30)
     draw_panel!(p3a, fb, "Dimension Convergence (Flow)", s; subtitle="vs Kaplan–Yorke", accent=COL_EMERALD)
-    axc = Plot2D(p3a, log2(st.dh_T[1]) - 0.2, log2(st.dh_T[end]) + 0.2, 1.82, 2.18)
+    axc = Plot2D(p3a, log2(st.dh_T[1]) - 0.2, log2(st.dh_T[end]) + 0.2, 0.95, 2.25)
     draw_axes_2d!(axc, fb, s; nx=5, ny=4, xlabel="log₂(window T)", xfmt=v->@sprintf("%.0f", v), yfmt=v->@sprintf("%.2f", v))
     lt = log2.(st.dh_T)
     mc_d = clamp(round(Int, 1 + smoothstep(u) * (length(lt) - 1)), 1, length(lt))
-    draw_curve_2d!(axc, lt, st.dh_ky, with_alpha(COL_GOLD, 0.78); lw=1.6 * s)
-    if mc_d >= 2
-        draw_curve_2d!(axc, lt[1:mc_d], st.dh_inf[1:mc_d], COL_CYAN; lw=2.2 * s)
-        draw_curve_2d!(axc, lt[1:mc_d], st.dh_cor[1:mc_d], COL_VIOLET; lw=2.0 * s)
-        draw_curve_2d!(axc, lt[1:mc_d], st.dh_box[1:mc_d], COL_AMBER; lw=2.0 * s)
-    end
-    for i in 1:mc_d
-        draw_circle!(map_x(axc, lt[i]), map_y(axc, st.dh_inf[i]), 3.0 * s, COL_CYAN)
-        draw_circle!(map_x(axc, lt[i]), map_y(axc, st.dh_cor[i]), 2.6 * s, COL_VIOLET)
-        draw_circle!(map_x(axc, lt[i]), map_y(axc, st.dh_box[i]), 2.6 * s, COL_AMBER)
+    with_clip(cfg, p3a.px, p3a.py, p3a.pw, p3a.ph) do
+        draw_curve_2d!(axc, lt, st.dh_ky, with_alpha(COL_GOLD, 0.78); lw=1.6 * s)
+        if mc_d >= 2
+            draw_curve_2d!(axc, lt[1:mc_d], st.dh_inf[1:mc_d], COL_CYAN; lw=2.2 * s)
+            draw_curve_2d!(axc, lt[1:mc_d], st.dh_cor[1:mc_d], COL_VIOLET; lw=2.0 * s)
+            draw_curve_2d!(axc, lt[1:mc_d], st.dh_box[1:mc_d], COL_AMBER; lw=2.0 * s)
+        end
+        for i in 1:mc_d
+            draw_circle!(map_x(axc, lt[i]), map_y(axc, st.dh_inf[i]), 3.0 * s, COL_CYAN)
+            draw_circle!(map_x(axc, lt[i]), map_y(axc, st.dh_cor[i]), 2.6 * s, COL_VIOLET)
+            draw_circle!(map_x(axc, lt[i]), map_y(axc, st.dh_box[i]), 2.6 * s, COL_AMBER)
+        end
     end
     draw_text!(fb.small, "— D_KY  — Info  — Corr  — Box", p3a.px + 6 * s, p3a.py + 8 * s, COL_MUTED)
 

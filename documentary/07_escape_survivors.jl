@@ -57,7 +57,7 @@ function render_ch07(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     x1 = 28f0 * s; x2 = x1 + w1 + gap; x3 = x2 + w2 + gap
 
     # Panel 1: Mandelbrot escape-time field (built with exact step cutoff k_show!)
-    p1 = make_panel(x1, top, w1, ch, s; pad_l=40, pad_r=16, pad_t=40, pad_b=38)
+    p1 = make_panel(x1, top, w1, ch, s; pad_l=40, pad_r=16, pad_t=40, pad_b=46)
     draw_panel!(p1, fb, "Mandelbrot Escape Times", s; subtitle=@sprintf("k ≤ %d / 160", k_show), accent=COL_AMBER)
     steps_mat = st.mscan.step
     nx, ny = size(steps_mat)
@@ -86,13 +86,13 @@ function render_ch07(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
             draw_curve_2d!(ax1, [q[1] for q in path], [q[2] for q in path], with_alpha(col, 0.85); lw=1.1 * s)
         end
     end
-    draw_colorbar!(p1.px, p1.py + p1.ph + 26*s, p1.pw, 7*s, inferno, fb, s; lo="fast exit", hi="survivor")
+    draw_colorbar!(p1.px, p1.py + p1.ph + 28*s, p1.pw, 7*s, inferno, fb, s; lo="fast exit", hi="survivor")
 
     # Panel 2: 3D Rotating-Flow Survivor Ellipsoid shrinking with horizon
     p2 = make_panel(x2, top, w2, ch, s; pad_l=14, pad_r=14, pad_t=40, pad_b=24)
     lbl_h = u < 0.36 ? "t = 0.5" : (u < 0.72 ? "t = 1.5" : "t = 3.0")
     draw_panel!(p2, fb, "3D ODE Survivor Set", s; subtitle=lbl_h, accent=COL_CYAN)
-    cam = Cam3D(p2, (-1.6, -1.6, -1.6), (1.6, 1.6, 1.6), 0.4 + 1.8 * u, 0.38, 1.05, 0.16)
+    cam = Cam3D(p2, (-1.6, -1.6, -1.6), (1.6, 1.6, 1.6), 0.4 + 1.8 * u, 0.38, 0.90, 0.14)
     draw_box_3d!(cam, s; grid=3)
     draw_mesh_3d!(cam, st.m_early.vertices, st.m_early.faces, with_alpha(COL_VIOLET, 0.11); wire_alpha=0.06, stride=2)
     if u >= 0.33

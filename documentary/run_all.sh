@@ -30,15 +30,21 @@ else
     ARRAY_SPEC="$(IFS=,; echo "${CH_LIST[*]}")"
 fi
 
-# 1. Precompile environment once (CPU-only, fast).
-SETUP_ID=$(sbatch --parsable --job-name=visdyn_doc_setup \
-    --chdir="$ROOT" --cpus-per-task=2 --mem=6G --time=00:20:00 \
-    --output="$ROOT/logs/documentary/%x-%j.log" \
-    --wrap="export PATH=\"\$HOME/.local/bin:\$PATH\"; julia --project='$DOC_DIR' -t 2 -e 'using Pkg; Pkg.develop(path=\"$ROOT\"); Pkg.instantiate(); Pkg.precompile()'")
-echo "setup    job $SETUP_ID"
+# 1. Precompile environment once if Manifest.toml is missing (CPU-only, fast).
+if [[ ! -f "$DOC_DIR/Manifest.toml" || "${DOC_FORCE_SETUP:-0}" == "1" ]]; then
+    SETUP_ID=$(sbatch --parsable --job-name=visdyn_doc_setup \
+        --chdir="$ROOT" --cpus-per-task=2 --mem=6G --time=00:20:00 \
+        --output="$ROOT/logs/documentary/%x-%j.log" \
+        --wrap="export PATH=\"\$HOME/.local/bin:\$PATH\"; julia --project='$DOC_DIR' -t 2 -e 'using Pkg; Pkg.develop(path=\"$ROOT\"); Pkg.instantiate(); Pkg.precompile()'")
+    echo "setup    job $SETUP_ID"
+    DEP_ARGS=(--dependency="afterok:$SETUP_ID" --kill-on-invalid-dep=yes)
+else
+    echo "setup    skipped (Manifest.toml exists; set DOC_FORCE_SETUP=1 to rebuild)"
+    DEP_ARGS=()
+fi
 
 # 2. Submit OpenGL render array (GPU by default, or llvmpipe with --cpu-gl).
-EXTRA_SBATCH=(--array="$ARRAY_SPEC" --dependency="afterok:$SETUP_ID" --kill-on-invalid-dep=yes)
+EXTRA_SBATCH=(--array="$ARRAY_SPEC" "${DEP_ARGS[@]}")
 EXPORTS="ALL,DOC_CPU_GL=$CPU_GL,DOC_POSTER_ONLY=$POSTER"
 [[ -n "${DOC_WIDTH:-}"  ]] && EXPORTS="$EXPORTS,DOC_WIDTH=$DOC_WIDTH"
 [[ -n "${DOC_HEIGHT:-}" ]] && EXPORTS="$EXPORTS,DOC_HEIGHT=$DOC_HEIGHT"

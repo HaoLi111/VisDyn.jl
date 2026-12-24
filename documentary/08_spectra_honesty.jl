@@ -114,7 +114,7 @@ function render_ch08(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     for k in 1:ms32
         draw_dot_glow!(map_x(axa, st.ts32[k]), map_y(axa, st.y32[k]), 3.5 * s, COL_GOLD)
     end
-    draw_text!(fb.small, "— true 21 Hz   ● 32 Hz samples", p3.px + 6 * s, p3.py + 8 * s, COL_MUTED)
+    draw_text!(fb.small, "— true 21 Hz   ● 32 Hz samples", p3.px + 68 * s, p3.py + 4 * s, COL_MUTED)
 
     # Bottom-Right: CPU Parallel Speedups (results/parallel.csv, 8 threads)
     p4 = make_panel(28f0 * s + wl + gap, by, wr, h_bot, s; pad_l=146, pad_r=22, pad_t=36, pad_b=28)

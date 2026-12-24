@@ -151,9 +151,12 @@ function gl_draw_array(pts::Matrix{Float32}, cols::Matrix{Float32}, mode::UInt32
     end
 end
 
-function gl_draw_textured_quad(tex::GLuint, x::Float32, y::Float32, w::Float32, h::Float32,
-                               r::Float32=1f0, g::Float32=1f0, b::Float32=1f0, a::Float32=1f0;
-                               u0::Float32=0f0, v0::Float32=0f0, u1::Float32=1f0, v1::Float32=1f0)
+function gl_draw_textured_quad(tex::GLuint, x::Real, y::Real, w::Real, h::Real,
+                               r::Real=1f0, g::Real=1f0, b::Real=1f0, a::Real=1f0;
+                               u0::Real=0f0, v0::Real=0f0, u1::Real=1f0, v1::Real=1f0)
+    x, y, w, h = Float32(x), Float32(y), Float32(w), Float32(h)
+    r, g, b, a = Float32(r), Float32(g), Float32(b), Float32(a)
+    u0, v0, u1, v1 = Float32(u0), Float32(v0), Float32(u1), Float32(v1)
     glEnable(GL_TEXTURE_2D)
     glBindTexture(GL_TEXTURE_2D, tex)
     pts = Float32[x  x+w  x+w  x;
@@ -225,23 +228,24 @@ function save_framebuffer_png(path::AbstractString, cfg::GLConfig)
     PNGFiles.save(path, img)
 end
 
-# Stream raw OpenGL frames directly into H.264 MP4 via FFMPEG_jll (vertical flip handled by ffmpeg vflip!)
-function open_video_writer(out_path::AbstractString, cfg::GLConfig)
+# Stream raw OpenGL frames directly into H.264 MP4 via FFMPEG_jll inside its env block
+# (keeps LD_LIBRARY_PATH active for the spawned ffmpeg process; vertical flip via vflip).
+function with_video_writer(body::Function, out_path::AbstractString, cfg::GLConfig)
     mkpath(dirname(out_path))
-    ffmpeg_cmd = FFMPEG_jll.ffmpeg() do f
-        Cmd([f, "-y", "-loglevel", "error",
-             "-f", "rawvideo", "-vcodec", "rawvideo",
-             "-pix_fmt", "rgb24",
-             "-s", "$(cfg.width)x$(cfg.height)",
-             "-r", string(cfg.fps),
-             "-i", "-",
-             "-vf", "vflip",
-             "-c:v", "libx264",
-             "-preset", "medium",
-             "-crf", string(cfg.crf),
-             "-pix_fmt", "yuv420p",
-             "-movflags", "+faststart",
-             out_path])
+    FFMPEG_jll.ffmpeg() do f
+        cmd = Cmd([f, "-y", "-loglevel", "error",
+                   "-f", "rawvideo", "-vcodec", "rawvideo",
+                   "-pix_fmt", "rgb24",
+                   "-s", "$(cfg.width)x$(cfg.height)",
+                   "-r", string(cfg.fps),
+                   "-i", "-",
+                   "-vf", "vflip",
+                   "-c:v", "libx264",
+                   "-preset", "medium",
+                   "-crf", string(cfg.crf),
+                   "-pix_fmt", "yuv420p",
+                   "-movflags", "+faststart",
+                   out_path])
+        open(body, cmd, "w")
     end
-    open(ffmpeg_cmd, "w")
 end

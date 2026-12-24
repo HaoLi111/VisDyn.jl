@@ -74,7 +74,7 @@ function setup_ch11(cfg::GLConfig)
     p_axis = nothing
     for f in 1:nw_f
         W = wigner(ψ; dx=dx_w)
-        wig_frames[f] = Float32.(W.values)
+        wig_frames[f] = Float32.(W.W)
         p_axis === nothing && (p_axis = W.p)
         for _ in 1:sub_w
             ψ = ifft(lin_op .* fft(ψ))
@@ -134,11 +134,11 @@ function render_ch11(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
         τ_bs > τ_g && draw_curve_2d!(ax1, st.S, st.bs_call(τ_g), with_alpha(COL_CYAN, 0.25); lw=1.1 * s)
     end
     draw_curve_2d!(ax1, st.S, st.bs_call(τ_bs), COL_CYAN; lw=2.5 * s)
-    draw_text!(fb.small, "kink diffuses smooth", p1.px + 6*s, p1.py + 8*s, COL_MUTED)
+    draw_text!(fb.small, "kink diffuses smooth", p1.px + 54*s, p1.py + 3*s, COL_MUTED)
 
     # Top-Center: Gray–Scott Dividing Spots + mini Turing dispersion dome inset
     p2 = make_panel(x2, top, w3, h_top, s; pad_l=12, pad_r=12, pad_t=34, pad_b=14)
-    draw_panel!(p2, fb, "Gray–Scott Dividing Spots & Turing", s; subtitle="λ(k) > 0 dome", accent=COL_EMERALD)
+    draw_panel!(p2, fb, "Gray–Scott & Turing", s; subtitle="λ(k) > 0 dome", accent=COL_EMERALD)
     gf = st.gs_frames[clamp(round(Int, 1 + u * (length(st.gs_frames) - 1)), 1, length(st.gs_frames))]
     ng = size(gf, 1)
     rg = Array{UInt8,3}(undef, 4, ng, ng)
@@ -151,9 +151,11 @@ function render_ch11(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     # Dispersion dome right half
     axd = Plot2D(Panel(p2.px + gw + 10*s, p2.py + 6*s, p2.pw - gw - 12*s, p2.ph - 24*s,
                        p2.px + gw + 10*s, p2.py + 6*s, p2.pw - gw - 12*s, p2.ph - 24*s),
-                 0.0, 6.0, -0.5, 0.25)
+                 0.0, 6.0, -1.0, 0.35)
     draw_axes_2d!(axd, fb, s; nx=2, ny=2, show_zero=true, xlabel="k", show_ticks=false)
-    draw_curve_2d!(axd, st.ks, st.disp.growth, COL_AMBER; lw=2.0 * s)
+    with_clip(cfg, axd.p.px, axd.p.py, axd.p.pw, axd.p.ph) do
+        draw_curve_2d!(axd, st.ks, st.disp.growth[1, :], COL_AMBER; lw=2.0 * s)
+    end
     draw_text!(fb.small, "Re λ(k)", axd.p.px + 4*s, axd.p.py + 4*s, COL_AMBER)
 
     # Top-Right: Swift–Hohenberg Localized Snaking Branch
@@ -167,13 +169,13 @@ function render_ch11(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
         sub = idx[1:m]
         draw_curve_2d!(ax3, st.sn_lam[sub], st.sn_nrm[sub], col; lw=1.7 * s)
     end
-    draw_text!(fb.small, "— crest   — trough", p3.px + 6*s, p3.py + 8*s, COL_MUTED)
+    draw_text!(fb.small, "— crest   — trough", p3.px + 46*s, p3.py + 3*s, COL_MUTED)
 
     # Bottom-Left: Wigner function of two colliding NLS solitons (negative fringes!)
     by = top + h_top + gap
     bw_l = (W - 56f0 * s - gap) * 0.50; bw_r = W - 56f0 * s - gap - bw_l
     p4 = make_panel(28f0 * s, by, bw_l, h_bot, s; pad_l=44, pad_r=16, pad_t=34, pad_b=30)
-    draw_panel!(p4, fb, "Wigner Function: Two Colliding Solitons", s; subtitle="coral < 0 interference", accent=COL_PINK)
+    draw_panel!(p4, fb, "Wigner Function: Two Colliding Solitons", s; subtitle="blue < 0 interference", accent=COL_PINK)
     wf = st.wig_frames[clamp(round(Int, 1 + u * (length(st.wig_frames) - 1)), 1, length(st.wig_frames))]
     wabs = max(1e-6, maximum(abs.(wf)))
     # VisDyn.wigner returns (x, p) or (p, x); display with x horizontal

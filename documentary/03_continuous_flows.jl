@@ -8,7 +8,7 @@ using VisDyn
 function setup_ch03(cfg::GLConfig)
     models = [
         (name="Rhythmic Joint",    tag="angle vs vel",   f=rhythmic_joint,  u0=[0.05, 0.0],              span=(0.0, 9.0),  dt=0.005, dims=(1,2), sig=1, col=COL_CYAN),
-        (name="Driven Double Well",tag="Duffing switch", f=bistable_motion, u0=[0.1, 0.0, 0.0],         span=(0.0, 42.0), dt=0.02,  dims=(1,2), sig=1, col=COL_AMBER),
+        (name="Driven Double Well",tag="Duffing switch", f=bistable_motion, u0=[0.1, 0.0],              span=(0.0, 42.0), dt=0.02,  dims=(1,2), sig=1, col=COL_AMBER),
         (name="FitzHugh–Nagumo",   tag="V vs w",         f=fitzhugh_nagumo, u0=[-1.0, 0.0],             span=(0.0, 80.0), dt=0.04,  dims=(1,2), sig=1, col=COL_VIOLET),
         (name="Hodgkin–Huxley",    tag="V vs gate n",    f=hodgkin_huxley,  u0=[-65.0,0.053,0.596,0.318], span=(0.0, 50.0), dt=0.02, dims=(1,4), sig=1, col=COL_CORAL),
         (name="Wilson–Cowan",      tag="E vs I pop.",    f=wilson_cowan,    u0=[0.1, 0.1],              span=(0.0, 32.0), dt=0.02,  dims=(1,2), sig=1, col=COL_EMERALD),
@@ -34,7 +34,7 @@ function setup_ch03(cfg::GLConfig)
     # 64-neuron Hopfield ring attractor (4 initial phases)
     n_neu = 64
     hstarts = [let θ0 = φ; [cos(2π*(k-1)/n_neu - θ0) for k in 1:n_neu] end for φ in (0.0, π/2, π, 3π/2)]
-    ht, hU = simulate((u, t) -> hopfield_ring(u, t), hstarts[1] .+ 0.25 .* sin.(range(0, 6π; length=n_neu)), (0.0, 8.0); dt=0.04)
+    ht, hU = simulate(hopfield_ring(n_neu), hstarts[1] .+ 0.25 .* sin.(range(0, 6π; length=n_neu)), (0.0, 8.0); dt=0.04)
 
     (; runs, ts=collect(ts), press, ecg_s, eeg_s, ht, hU, n_neu)
 end
@@ -125,16 +125,19 @@ function render_ch03(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
     for i in 1:st.n_neu
         θ = 2π * (i - 1) / st.n_neu
         nx = cx + rad * cos(θ); ny = cy + rad * sin(θ)
-        val = 0.5 + 0.5 * clamp(act[i], -1.0, 1.0)
+        val = clamp(0.5 + 0.5 * act[i] / 2.0, 0.0, 1.0)
         r_n = (2.0 + 3.2 * val) * s
         draw_circle!(nx, ny, r_n, magma(val))
     end
     # Mini activity waveform on right side of Hopfield panel
+    amax = max(1.1, maximum(abs.(st.hU)) * 1.15)
     axh = Plot2D(Panel(pr.px + pr.pw * 0.62, pr.py + 8*s, pr.pw * 0.35, pr.ph - 16*s,
                        pr.px + pr.pw * 0.62, pr.py + 8*s, pr.pw * 0.35, pr.ph - 16*s),
-                 1.0, Float64(st.n_neu), -1.15, 1.15)
-    draw_line!(axh.p.px, map_y(axh, 0), axh.p.px + axh.p.pw, map_y(axh, 0), with_alpha(COL_GRID, 0.8); lw=0.8 * s)
-    draw_curve_2d!(axh, 1:st.n_neu, act, COL_AMBER; lw=1.8 * s)
+                 1.0, Float64(st.n_neu), -amax, amax)
+    with_clip(cfg, axh.p.px, axh.p.py, axh.p.pw, axh.p.ph) do
+        draw_line!(axh.p.px, map_y(axh, 0), axh.p.px + axh.p.pw, map_y(axh, 0), with_alpha(COL_GRID, 0.8); lw=0.8 * s)
+        draw_curve_2d!(axh, 1:st.n_neu, act, COL_AMBER; lw=1.8 * s)
+    end
     draw_text!(fb.small, @sprintf("t = %.2f", st.ht[hk]), axh.p.px, axh.p.py + axh.p.ph - 11*s, COL_DIM)
 end
 

@@ -36,7 +36,7 @@ function setup_ch10(cfg::GLConfig)
     right_ms(u) = u[1] >  0.85
     q_ms = committor(g_ms, left_ms, right_ms)
     rc_ms = reactive_current(g_ms, p_ms, left_ms, right_ms)
-    ep_ms = entropy_production(g_ms, p_ms)
+    ep_ms = entropy_production(g_ms, p_ms).total
 
     # 3. Noise-induced bimodality (1D Stratonovich/Itô multiplicative noise splits one peak into two!)
     #    dx = -x dt + σ sqrt(1 + x^2) dW -> stationary p(x) ∝ (1 + x^2)^(-1/2 - 1/σ^2) ... or Verhulst/Hongler:
@@ -71,7 +71,7 @@ function render_ch10(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
 
     # Panel 1: Double-well stationary density + live diffusing particle cloud
     p1 = make_panel(x1, top, cw, ch, s; pad_l=40, pad_r=14, pad_t=40, pad_b=38)
-    draw_panel!(p1, fb, "SDE Cloud → Stationary Density", s; subtitle="Fokker–Planck p(x)", accent=COL_CYAN)
+    draw_panel!(p1, fb, "SDE Cloud → Density", s; subtitle="Fokker–Planck p(x)", accent=COL_CYAN)
     nx1, ny1 = size(st.p_dw)
     rgba1 = Array{UInt8,3}(undef, 4, nx1, ny1)
     pd = permutedims(log1p.(st.p_dw .* 40.0), (2, 1))
@@ -112,8 +112,8 @@ function render_ch10(cfg::GLConfig, fb::FontBank, meta::ChapterMeta, st, u::Floa
         draw_arrow!(map_x(ax2, x0), map_y(ax2, y0), map_x(ax2, x0 + len*ux), map_y(ax2, y0 + len*uy),
                     with_alpha(COL_WHITE, 0.85); lw=1.2 * s, head=4.2 * s)
     end
-    draw_text!(fb.small, "A (q=0)", p2.px + 6*s, p2.py + 6*s, COL_SKY)
-    draw_text!(fb.small, "B (q=1)", p2.px + p2.pw - 6*s, p2.py + 6*s, COL_AMBER; align=:right)
+    draw_text!(fb.small, "A (q=0)", p2.px + 6*s, p2.py + 6*s, COL_WHITE)
+    draw_text!(fb.small, "B (q=1)", p2.px + p2.pw - 6*s, p2.py + 6*s, COL_WHITE; align=:right)
     draw_colorbar!(p2.px, p2.py + p2.ph + 26*s, p2.pw, 7*s, diverging, fb, s; lo="q = 0 (left)", hi="q = 1 (right)")
 
     # Panel 3: Noise-induced transition: one peak splits into two!
