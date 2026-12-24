@@ -15,6 +15,10 @@ export fitzhugh_nagumo, hodgkin_huxley, wilson_cowan, ecg_oscillator
 export rhythmic_joint, bistable_motion
 include("colorMap.jl")
 include("plotGradient.jl")
+include("trajectories.jl")
+export state_grid, trajectory_plot, signal_phase_plot, animate_signal_phase
+include("phase.jl")
+export vector_field_plot, phase_portrait
 include("animation.jl")
 include("bifurcations.jl")
 include("cobweb.jl")
@@ -36,6 +40,7 @@ export signal_spectrum, field_spectrum, spectrum_plot, spectrogram_plot
 export escape_times, escape_grid, escape_boundary
 export nullcline_mesh, nullcline_band, mesh_plot, write_obj
 export isocontours, plot_isocontour!
+export nullcline_slice_plot, local_dimension_growth
 export section_plot, dimension_plot, lyapunov_plot, convergence_plot
 export nullcline_scan, poincare_map, dimension_estimates, lyapunov_spectrum, divergence_trace
 

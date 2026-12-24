@@ -106,3 +106,34 @@ function convergence_plot(history)
     c,d = panels("Section",[h.slice.fit for h in history])
     plot(a,c,b,d;layout=(2,2),size=(1220,865),background_color=:black)
 end
+
+"""
+    nullcline_slice_plot(f, grid...; t=0., atol=1e-3, components=1:length(grid))
+
+Vary two increasing axes and hold all others fixed on singleton axes. For each
+selected derivative, show log₁₀(1 + |fᵢ|) and mark samples within the tolerance
+used by `nullcline_scan`. For example, `nullcline_slice_plot(lorenz,-20:20,-28:28,[25])`
+takes a horizontal slice.
+"""
+function nullcline_slice_plot(f,grid...;t=0.,atol=1e-3,components=1:length(grid),
+                              size=(440length(components),440))
+    varying = findall(a->length(a)>1,grid)
+    length(varying)==2 && all(issorted,grid) ||
+        throw(ArgumentError("expected two increasing axes and singleton slice coordinates"))
+    !isempty(components) && all(i->i in eachindex(grid),components) ||
+        throw(ArgumentError("select valid field components"))
+    i,j = varying
+    x,y = grid[i],grid[j]
+    fixed = join(("$(state_label(k)) = $(first(grid[k]))" for k in eachindex(grid) if k ∉ varying),", ")
+    states = stack(state_grid(grid...))
+    scan = nullcline_scan(f,states;t,atol)
+    panels = map(components) do k
+        title = isempty(fixed) ? "Component $k" : "Component $k   at $fixed"
+        p = plotInit(;title,xlabel=state_label(i),ylabel=state_label(j))
+        residual = reshape(scan.residuals[k,:],length(x),length(y))'
+        heatmap!(p,collect(x),collect(y),log10.(1 .+ residual);color=:magma,colorbar=false)
+        hits = view(states,:,scan.hits[k,:])
+        scatter!(p,hits[i,:],hits[j,:];color=LAVENDER,markersize=.95,markerstrokewidth=0)
+    end
+    plot(panels...;layout=(1,length(panels)),size,background_color=:black)
+end

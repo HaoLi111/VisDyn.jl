@@ -126,3 +126,26 @@ function simulate_disk(fx,fy,u0,span;dt,center=(0.,0.),r=1.,n=512,atol=1e-10)
     all(inside,eachcol(sol.U)) || throw(DomainError(dt,"orbit escaped disk, check field and step size"))
     sol
 end
+
+"""
+    state_grid(axes...; region=:all)
+
+Return a vector of Float64 states for `ensemble`, with the first axis varying fastest.
+Each axis must be finite and strictly monotone. A point is on the boundary when any
+coordinate is at either endpoint, including a fixed (singleton) axis. Select
+`:boundary` or `:interior` to restrict the product. Use `stack(states)` for a matrix
+with one state per column, as used by `nullcline_scan`.
+"""
+function state_grid(grid...;region=:all)
+    isempty(grid) && throw(ArgumentError("expected at least one axis"))
+    region in (:all,:boundary,:interior) || throw(ArgumentError("unknown region"))
+    for axis in grid
+        !isempty(axis) && all(isfinite,axis) && (issorted(axis) || issorted(axis;rev=true)) &&
+            allunique(axis) || throw(ArgumentError("expected strictly monotone finite axes"))
+    end
+    boundary(u) = any(i -> u[i] == first(grid[i]) || u[i] == last(grid[i]),eachindex(u))
+    states = [collect(Float64,u) for u in Iterators.product(grid...)
+              if region == :all || boundary(u) == (region == :boundary)]
+    isempty(states) && throw(ArgumentError("no starting points in selected region"))
+    states
+end

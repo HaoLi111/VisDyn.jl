@@ -5,9 +5,8 @@ const out = mkpath(joinpath(@__DIR__,"..","results"))
 save(p,name) = savefig(p,joinpath(out,name*".png"))
 
 function attractor(f,u0,T,dt,title,name)
-    t,U = simulate(f,u0,(0,T);dt)
-    p = plotInit(;title,camera=(35,25),size=(1050,760))
-    plotTrajectory!(p,eachrow(U)...;t,linewidth=1.15)
+    run = simulate(f,u0,(0,T);dt)
+    p = trajectory_plot(run;title,camera=(35,25),size=(1050,760),linewidth=1.15)
     save(p,name)
 end
 

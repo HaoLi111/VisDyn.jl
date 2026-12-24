@@ -26,13 +26,9 @@ function hopf_frame(μ)
     else
         scatter!(stack,[μ],[0.],[0.];color="#ff8159",ms=5,markerstrokewidth=0)
     end
-    plane = plotInit(;title="Phase plane  ·  μ = $μ",aspect_ratio=:equal,
-                      xlims=(-1.3,1.3),ylims=(-1.3,1.3))
-    for x0 in (1.2,-.09)
-        t,U = simulate((u,t)->hopf(u,t;μ),[x0,0.],(0.,34.);dt=.025)
-        plotTrajectory!(plane,eachrow(U)...;t,colorbar=false)
-        scatter!(plane,[U[1,end]],[U[2,end]];ms=3,color=:white,markerstrokewidth=0)
-    end
+    plane = phase_portrait((u,t)->hopf(u,t;μ),[1.2,-.09],[0.];span=(0.,34.),dt=.025,
+                           show_starts=false,show_ends=true,title="Phase plane  ·  μ = $μ",
+                           aspect_ratio=:equal,xlims=(-1.3,1.3),ylims=(-1.3,1.3))
     plot(stack,plane;layout=(1,2),size=(1060,480),background_color=:black)
 end
 

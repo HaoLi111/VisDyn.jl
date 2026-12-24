@@ -1,16 +1,6 @@
-function arrows!(p,fx,fy,points,scale;map_speed=true,log_speed=false,normalize=true)
-    x,y = first.(points),last.(points)
-    dx,dy = fx.(x,y),fy.(x,y)
-    speed = hypot.(dx,dy)
-    factor = normalize ? [iszero(v) ? 0. : scale/v for v in speed] : fill(scale,length(speed))
-    colors = map_speed ? qcMap_def(log_speed ? log1p.(speed) : speed) : [LAVENDER]
-    # Each quiver series has a single stroke color in the GR backend.
-    for color in unique(colors)
-        ids = map_speed ? findall(==(color),colors) : eachindex(x)
-        quiver!(p,x[ids],y[ids];quiver=(dx[ids].*factor[ids],dy[ids].*factor[ids]),
-                color,label=false)
-    end
-    p
+function arrows!(p,fx,fy,points,scale;kwargs...)
+    velocities = [(fx(x,y),fy(x,y)) for (x,y) in points]
+    plotVF!(p,points,velocities;scale,kwargs...)
 end
 
 """
@@ -20,8 +10,7 @@ Sample the vector (fx,fy) on the product grid. By default arrows have equal leng
 zeros, and color encodes speed `√(fx²+fy²)` or `log(1+speed)`.
 """
 function plotVF!(p,fx,fy,x,y;kwargs...)
-    points = vec(collect(Iterators.product(x,y)))
-    arrows!(p,fx,fy,points,0.6*min(abs(x[2]-x[1]),abs(y[2]-y[1]));kwargs...)
+    plotVF!(p,(u,t)->(fx(u...),fy(u...)),(x,y);kwargs...)
 end
 
 """

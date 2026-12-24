@@ -24,6 +24,31 @@ The exact answer at time one is `exp(−1)`. Each column of U holds one state.
 For measurements at recorded times, compare `U[:,i]` with the observation at
 `t[i]`. Halving the step and repeating the solve helps reveal discretization error.
 
+## How can I reuse a grid of trajectories?
+
+The boundary of a three-by-three square has eight distinct starting points.
+Each run preserves the order of its starting point, even on multiple threads.
+
+```jldoctest
+julia> using VisDyn
+
+julia> starts = state_grid(-1:1, -1:1; region=:boundary);
+
+julia> runs = ensemble(hopf, starts, (0,2); dt=0.01);
+
+julia> length(runs)
+8
+
+julia> all(r.U[:,1] == u for (r,u) in zip(runs,starts))
+true
+```
+
+Use `trajectory_plot(runs; show_starts=true)` to see the orbits together.
+Switch to `trajectory_plot(runs; dims=(1,))` to compare the first coordinate
+over time. To follow one run in both views, use `signal_phase_plot(first(runs))`.
+You can also supply data from another solver as `(; t, U)`, with time samples
+in `t` and the corresponding states in the columns of `U`.
+
 ## What does one iteration mean?
 
 An ordinary difference equation can specify the increment `xₙ₊₁ − xₙ`.

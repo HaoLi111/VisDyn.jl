@@ -11,6 +11,7 @@ Names ending in `!` add to an existing plot.
 ## Simulate a trajectory
 
 ```@docs
+state_grid
 simulate
 ensemble
 simulate_disk
@@ -41,6 +42,11 @@ bistable_motion
 
 ```@docs
 plotInit
+trajectory_plot
+signal_phase_plot
+animate_signal_phase
+vector_field_plot
+phase_portrait
 plotTrajectory!
 plotScatter!
 plotTrace!
@@ -70,6 +76,7 @@ circle_scan
 winding_number
 winding_plot
 nullcline_scan
+nullcline_slice_plot
 plotNullCline!
 isocontours
 plot_isocontour!
@@ -113,6 +120,7 @@ dimension_estimates
 dimension_plot
 kaplan_yorke
 local_dimensions
+local_dimension_growth
 dimension_history
 convergence_rate
 convergence_plot

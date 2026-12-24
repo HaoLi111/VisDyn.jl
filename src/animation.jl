@@ -1,7 +1,7 @@
-function sweep_limits(runs,d)
+function sweep_limits(runs,d;pad_fraction=.05)
     lo = minimum(s -> minimum(view(s.U,d,:)), runs)
     hi = maximum(s -> maximum(view(s.U,d,:)), runs)
-    pad = hi == lo ? 1.0 : 0.05*(hi-lo)
+    pad = hi == lo ? 1.0 : pad_fraction*(hi-lo)
     (lo-pad,hi+pad)
 end
 
@@ -40,11 +40,29 @@ function animate_sweep(solve,values,path;parameter="parameter",dims=(1,2,3),fps=
         for (value,s) in zip(params,runs)
             p = plotInit(;title="$parameter = $value     |     color by time",size=(780,580),
                          xlims=limits[1],ylims=limits[2],depth...)
-            plotTrajectory!(p,(s.U[d,:] for d in dims)...;t=s.t,clims,colorbar_title="",
+            plotTrajectory!(p,(;t=s.t,U=s.U);dims,clims,colorbar_title="",
                             xlab="u[$(dims[1])]",ylab="u[$(dims[2])]",zlab="u[$(last(dims))]")
             frame(anim,p)
         end
         gif(anim,path;fps,show_msg=false)
     end
     runs
+end
+
+"""
+    animate_signal_phase(run, path; frames=40, fps=10, size=(860,365), kwargs...)
+
+Save synchronized views of a recorded trajectory as a GIF. Frames are evenly
+spaced in sample index. Other keywords go to `signal_phase_plot`.
+"""
+function animate_signal_phase(run,path;frames::Int=40,fps=10,size=(860,365),kwargs...)
+    frames>=2 && fps>0 || throw(ArgumentError("expected at least two frames and positive fps"))
+    mkpath(dirname(abspath(path)))
+    mktempdir() do dir
+        anim = Animation(dir)
+        for upto in round.(Int,range(2,length(run.t);length=frames))
+            frame(anim,signal_phase_plot(run;upto,size,kwargs...))
+        end
+        gif(anim,path;fps,show_msg=false)
+    end
 end

@@ -138,3 +138,28 @@ function convergence_rate(times,estimates)
     r2 = iszero(total) ? missing : 1-sum(abs2,y .- a .- slope .* x)/total
     (;changes,p=-slope,r2)
 end
+
+"""
+    local_dimension_growth(trace, radii; window, stride=window, w=0, min_neighbors=5)
+
+Pair local mass slopes at QR block starts with the mean first QR rate over the
+next `window` blocks, starting at that state. Sample every `stride` blocks and
+exclude incomplete windows. Return all attempted `anchors` and the valid subset
+`ids` with aligned `t`, state columns `U`, `slopes` and `growth`. The exclusion
+radius `w` for `local_dimensions` is measured in blocks.
+"""
+function local_dimension_growth(trace,radii;window::Int,stride::Int=window,w=0,min_neighbors=5)
+    n = size(trace.rates,2)
+    1<=window<=n && stride>0 || throw(ArgumentError("invalid window or stride"))
+    size(trace.U,2)==length(trace.t)==n*trace.substeps+1 ||
+        throw(DimensionMismatch("expected one initial state and all QR substeps"))
+    starts = 1:trace.substeps:n*trace.substeps
+    states = view(trace.U,:,starts)
+    anchors = 1:stride:n-window+1
+    estimates = local_dimensions(states,radii;anchors,w,min_neighbors)
+    keep = findall(!ismissing,estimates)
+    ids = anchors[keep]
+    slopes = Float64.(estimates[keep])
+    growth = [sum(view(trace.rates,1,i:i+window-1))/window for i in ids]
+    (;anchors,ids,t=trace.t[starts[ids]],U=states[:,ids],slopes,growth)
+end

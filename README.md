@@ -4,7 +4,7 @@ Can the arrows along a circle reveal an equilibrium hidden inside? If the vector
 
 VisDyn.jl uses Julia to visualize the geometry behind theorems in dynamical systems. Trace [nullclines](docs/guide.md#transparent-nullclines-and-interactive-attractors) to see where each variable’s rate of change is zero, use [Lyapunov functions](docs/guide.md#lyapunov-stability) to visualize regions that trap trajectories, and watch [bifurcations](#bifurcations) turn steady states into oscillations. The same tools follow [partial and stochastic differential equations](scripts/fields/README.md), including solvers and neural networks you bring yourself.
 
-[Quick start](#quick-start) · [Gallery](#gallery) · [Functions](#what-you-can-do) · [Guide](docs/guide.md) · [Bifurcations](#bifurcations)
+[Quick start](#quick-start) · [Gallery](#gallery) · [Phase portraits](#vector-fields-and-phase-portraits) · [Functions](#what-you-can-do) · [Guide](docs/guide.md) · [Bifurcations](#bifurcations)
 
 ## Quick start
 
@@ -48,6 +48,53 @@ The first animation shows the same motion in two ways. The left panel tracks the
 | **Period doubling** · [Feigenbaum ratios](results/bifurcations/feigenbaum.csv)<br><img src="results/bifurcations/logistic.png" width="440" alt="The logistic map splits from one attracting value into two, then four and more"> | **Supercritical Hopf bifurcation** · [Model](docs/guide.md#bifurcations)<br><img src="results/bifurcations/hopf.gif" width="440" alt="Supercritical Hopf bifurcation"> |
 
 [Original stills and data](results/) · [Reproduce the figures](docs/guide.md#run-from-this-repository) · [Timing and accuracy](results/metrics.csv) · [Renderer benchmarks](scripts/renderers/README.md)
+
+## Vector fields and phase portraits
+
+For `dx/dt = x − x³`, arrows on either side of zero point away from it. Follow them to the left or right and you reach a stable equilibrium at −1 or 1. Arrow length is fixed by default. Brighter colors indicate faster motion, and zeros leave gaps.
+
+![Phase line with arrows converging toward minus one and one](results/phase_line.png)
+
+The Hopf oscillator shows how local directions turn into orbits. On the right, white dots mark 25 starting points. Trajectories brighten with time as they approach the unit circle from both sides. The origin stays fixed.
+
+![Hopf velocity field beside trajectories from a five by five grid](results/phase_hopf.png)
+
+```julia
+using VisDyn
+
+vector_field_plot((u,t) -> [u[1] - u[1]^3], -1.5:0.125:1.5)
+arrows = -1.5:0.25:1.5
+starts = -1.5:0.75:1.5
+vector_field_plot(hopf, arrows, arrows; aspect_ratio=:equal)
+p = phase_portrait(hopf, starts, starts; span=(0,4), dt=0.01, aspect_ratio=:equal)
+plotVF!(p, hopf, (arrows, arrows); map_speed=false)  # optional overlay
+```
+
+Each axis contributes all its values to the Cartesian product. For this grid, `region=:boundary` selects the 16 edge points, including corners, and `region=:interior` selects the other nine. The default `region=:all` uses both. For a time-dependent field, set `t` to choose the instant shown by the arrows.
+
+In three dimensions, a one-element axis lets you start every orbit on the same plane. Here the Lorenz trajectories start at `z = 20` and then move freely in all three dimensions.
+
+![Three-dimensional Lorenz arrows and trajectories from nine coplanar starts](results/phase_lorenz.png)
+
+```julia
+vector_field_plot(lorenz, -12:6:12, -12:6:12, 5:8:37)
+phase_portrait(lorenz, [-10,0,10], [-10,0,10], [20]; span=(0,3), dt=0.005)
+```
+
+Run `julia --project=. -t auto scripts/phase.jl` to [reproduce these figures](scripts/phase.jl). The portrait uses `ensemble` to integrate independent starts on Julia threads. Use a thread-safe model or run with `-t 1`.
+
+### Reuse saved trajectories
+
+Solve once and change the view with `dims`. Each run contains a time vector `t` and a matrix `U` with one state per column. You can pass your own `(; t, U)` in the same format.
+
+```julia
+states = state_grid(-10:10:10, -10:10:10, [20])
+runs = ensemble(lorenz, states, (0,3); dt=0.005)
+trajectory_plot(runs; dims=(1,3), show_starts=true)
+signal_phase_plot(first(runs); signal=2, dims=(1,3))
+```
+
+See the [guide](docs/guide.md#reuse-grids-and-trajectories) for overlays, animations and nullcline slices.
 
 ## What you can do
 

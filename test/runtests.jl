@@ -34,6 +34,8 @@ end
     @test_throws ArgumentError simulate(rotation,[1.,0.],(0,1);dt=0.)
 end
 
+include("phase.jl")
+
 @testset "Models and plots" begin
     @test rossler([1.,2.,3.],0.) ≈ [-5.,1.4,-13.9]
     @test rossler([1.,2.,3.],0.;a=.5,b=1.,c=2.) == [-5.,2.,-2.]

@@ -131,8 +131,7 @@ function learned()
     shown = filter(i->all(k->k%4==2,Tuple(i)) && !ismissing(fine.D[1][i]),CartesianIndices(D))
     function field(D,v,title)
         p = field_plot(fine.grid...,D;clims=(0,.18),aspect_ratio=:auto,title)
-        quiver!(p,first.(u[shown]),last.(u[shown]);color=LAVENDER,lw=1.6,
-                quiver=(.35first.(v[shown]),.35last.(v[shown])))
+        plotVF!(p,u[shown],v[shown];scale=.35,normalize=false,map_speed=false,linewidth=1.6)
     end
     a = field(D,drift,"Toggle switch   •   true drift and D₁")
     b = field(known(fine.D[1]),SVector.(known.(fine.drift)...),"Learned from 250 paths")

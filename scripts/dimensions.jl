@@ -35,24 +35,17 @@ function save_history(history)
 end
 
 function local_report(tr,history,radii)
-    U = tr.U[:,1:tr.substeps:end-1]
-    window = 10
-    anchors = collect(1:10:size(U,2)-window+1)
-    estimates = local_dimensions(U,radii;anchors,w=10)
-    keep = findall(!ismissing,estimates)
-    ids = anchors[keep]
-    slopes = Float64.(estimates[keep])
-    growth = [mean(tr.rates[1,i:i+window-1]) for i in ids]
+    (;t,U,anchors,ids,slopes,growth) = local_dimension_growth(tr,radii;window=10,w=10)
     open(joinpath(out,"local_dimensions.csv"),"w") do io
         println(io,"time,x,y,z,local_slope,forward_qr_rate")
-        for (i,d,g) in zip(ids,slopes,growth)
-            println(io,join(((i-1)*tr.interval,U[:,i]...,d,g),','))
+        for (time,u,d,g) in zip(t,eachcol(U),slopes,growth)
+            println(io,join((time,u...,d,g),','))
         end
     end
     h = last(history)
     @show h.ky h.flow.information length(ids) length(anchors) mean(slopes) cor(slopes,growth)
     a = plotInit(title="Local mass slopes",xlabel="x",ylabel="z")
-    scatter!(a,U[1,ids],U[3,ids];marker_z=slopes,color=:magma,markersize=2.7,
+    scatter!(a,U[1,:],U[3,:];marker_z=slopes,color=:magma,markersize=2.7,
              markerstrokewidth=0,colorbar=true)
     r = round(cor(slopes,growth);digits=3)
     b = plotInit(title="Local slope and growth   •   r = $r",xlabel="forward QR rate over 1 time unit",

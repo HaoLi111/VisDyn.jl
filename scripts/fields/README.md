@@ -23,6 +23,20 @@ Each script prints its checks, stops if one fails and replaces its figures in
 | [surrogate.jl](surrogate.jl) | Fourier neural operators for Kuramoto–Sivashinsky | The solver, and published Lyapunov exponents |
 | [compare.jl](compare.jl) | CPU and GPU runs of the same model code | Each other. Needs CUDA. |
 
+## Queue them on Slurm
+
+[queue.sh](queue.sh) submits every study, or the ones you name, as a Slurm job with two or
+four cores, so they wait for each other instead of competing. `compare` goes last and holds the
+GPU and every core while it times them. Logs go to `logs/fields`, which git ignores.
+[install.sh](../slurm/install.sh) sets up Slurm on a single machine, with its GPUs. Each study
+peaks at 2–3 GB of memory.
+
+```sh
+sudo bash scripts/slurm/install.sh             # once
+scripts/fields/queue.sh chaos surrogate compare
+squeue --me
+```
+
 ## Solve your own equation
 
 [models.jl](models.jl) holds the shared equations. A model returns the linear and nonlinear

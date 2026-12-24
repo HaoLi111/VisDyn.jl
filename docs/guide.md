@@ -272,6 +272,32 @@ times. Rotation uses the analytic solution. Other systems use RK4 with step
 1/4096 as a numerical reference. Timings depend on the machine, and short-run
 agreement does not imply long-run accuracy for chaotic trajectories.
 
+## Reuse grids and trajectories
+
+`state_grid` varies the first axis fastest. Use any number of axes for simulation,
+then project onto up to three rows. A singleton axis fixes a starting coordinate.
+It also puts every point on the boundary, so select the boundary of a planar
+grid before appending a fixed coordinate if you only want the perimeter.
+
+```julia
+using VisDyn
+starts = state_grid(-1:0.5:1, -1:0.5:1; region=:boundary)
+runs = ensemble(hopf, starts, (0,4); dt=0.01)
+p = vector_field_plot(hopf, -1.5:0.25:1.5, -1.5:0.25:1.5; aspect_ratio=:equal)
+plotTrajectory!(p, first(runs); colorbar=false)
+trajectory_plot(runs; dims=(1,), show_ends=true)
+animate_signal_phase(first(runs), "orbit.gif"; frames=30, fps=10)
+```
+
+For a static pair of views use `signal_phase_plot(first(runs); upto=101)`.
+White markers locate the same sample in each panel. Axis limits use the full
+run so you can compare frames. Supply custom row names with `labels`.
+
+For a slice at a fixed coordinate, call
+`nullcline_slice_plot(lorenz, -20:20, -28:28, [25]; atol=[1.,.11,1.])`.
+To inspect the hits directly, give `nullcline_scan` the same states as columns
+with `stack(state_grid(-20:20, -28:28, [25]))`.
+
 ## Higher-dimensional diagnostics
 
 Run [scripts/diagnostics.jl](../scripts/diagnostics.jl) to regenerate the panels
